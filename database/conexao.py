@@ -1,0 +1,28 @@
+import os
+
+import psycopg
+from dotenv import load_dotenv
+
+
+load_dotenv()
+
+
+def conectar():
+    try:
+        conexao = psycopg.connect(
+            host=os.getenv("DB_HOST"),
+            port=os.getenv("DB_PORT"),
+            dbname=os.getenv("DB_NAME"),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD")
+        )
+
+        print("Conexão com PostgreSQL realizada com sucesso!")
+
+        return conexao
+
+    except Exception as erro:
+        print("Erro ao conectar ao PostgreSQL:")
+        print(erro)
+
+        return None

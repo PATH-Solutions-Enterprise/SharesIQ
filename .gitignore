@@ -1,0 +1,16 @@
+# AV (Ambiente virtual) Python
+.venv/
+
+# Variáveis de ambiente e senhas
+.env
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Configurações locais do VS Code
+.vscode/
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
