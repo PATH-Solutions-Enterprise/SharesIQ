@@ -57,12 +57,12 @@ def exportar(arquivo_zip: str, pasta_saida: str, limite_amostra: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Exporta o resultado do parser para CSV e TXT")
     parser.add_argument(
-        "--arquivo", type=str, default="dados_brutos_b3/COTAHIST_A2024.ZIP",
+        "--arquivo", type=str, default="data/raw/COTAHIST_A2024.ZIP",
         help="caminho do COTAHIST_*.ZIP a processar",
     )
     parser.add_argument(
-        "--saida", type=str, default="saida",
-        help="pasta onde salvar os arquivos gerados (padrão: ./saida)",
+        "--saida", type=str, default="data/processed",
+        help="pasta onde salvar os arquivos gerados (padrão: ./data/processed)",
     )
     parser.add_argument(
         "--limite-amostra", type=int, default=30,
@@ -70,4 +70,10 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    exportar(args.arquivo, args.saida, args.limite_amostra)
+    caminho_arquivo = Path(args.arquivo)
+    if not caminho_arquivo.exists():
+        fallback = Path("dados_brutos_b3") / caminho_arquivo.name
+        if fallback.exists():
+            caminho_arquivo = fallback
+
+    exportar(str(caminho_arquivo), args.saida, args.limite_amostra)

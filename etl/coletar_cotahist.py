@@ -43,9 +43,11 @@ def baixar_ano(ano: int, destino: Path, forcar: bool = False, timeout: int = 60)
     False se pulou (já existia) ou falhou."""
     destino.mkdir(parents=True, exist_ok=True)
     arquivo = destino / nome_arquivo(ano)
+    arquivo_legado = Path("./dados_brutos_b3") / nome_arquivo(ano)
 
-    if arquivo.exists() and not forcar:
-        print(f"[skip] {arquivo.name} já existe")
+    if (arquivo.exists() or arquivo_legado.exists()) and not forcar:
+        origem = arquivo if arquivo.exists() else arquivo_legado
+        print(f"[skip] {origem} já existe")
         return False
 
     url = URL_BASE + nome_arquivo(ano)
@@ -75,8 +77,8 @@ def main():
     parser.add_argument(
         "--destino",
         type=str,
-        default="./dados_brutos_b3",
-        help="pasta onde salvar os .ZIP (padrão: ./dados_brutos_b3)",
+        default="./data/raw",
+        help="pasta onde salvar os .ZIP (padrão: ./data/raw)",
     )
     parser.add_argument("--forcar", action="store_true", help="baixa de novo mesmo se já existir")
     args = parser.parse_args()
