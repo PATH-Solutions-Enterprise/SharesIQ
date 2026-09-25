@@ -30,8 +30,8 @@ O fluxo da informação segue uma arquitetura moderna de BI e Data Warehousing:
        ▼
 [ Data Warehouse Dimensional (PostgreSQL - dw) ]
        │  Esquema Estrela (Star Schema):
-       │  • Dimensões: DIM_DATA, DIM_SETOR, DIM_EMPRESA, DIM_ATIVO
-       │  • Fatos: FACT_MERCADO, FACT_FUNDAMENTOS, FACT_DIVIDENDOS, FACT_MACRO
+       │  • Dimensões: DIM_TEMPO, DIM_INDICADOR_ECONOMICO, DIM_EMPRESA, DIM_ATIVO, DIM_MERCADO
+       │  • Fatos: FATO_INDICADOR_ECONOMICO, FATO_MERCADO_ACIONARIO
        ▼
 [ Camada de Análise & Dashboards (BI) ]
           Streamlit / Plotly com 5 visões analíticas interativas
