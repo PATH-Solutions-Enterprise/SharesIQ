@@ -20,7 +20,3 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
-
-# Diretórios legados de dados
-dados_brutos_b3/
-saida/

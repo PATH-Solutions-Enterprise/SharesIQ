@@ -1,0 +1,59 @@
+name: Atualização Diária de Mercado (ETL)
+
+on:
+  schedule:
+    # Executa de segunda a sexta-feira às 22:30 UTC (19:30 no horário de Brasília - BRT)
+    - cron: "30 22 * * 1-5"
+
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Estratégia de coleta da B3 (auto, diario ou anual)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - diario
+          - anual
+      dias_retroativos:
+        description: "Dias retroativos caso a tabela esteja vazia"
+        required: false
+        default: "5"
+        type: string
+
+jobs:
+  atualizar-dados:
+    name: ETL Incremental (B3 + BCB + DW)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Executar atualização incremental
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_SSLMODE: ${{ secrets.DB_SSLMODE }}
+        run: |
+          MODO="${{ inputs.modo || 'auto' }}"
+          DIAS="${{ inputs.dias_retroativos || '5' }}"
+          python -m etl.atualizar_diario --modo "$MODO" --dias-retroativos "$DIAS"
+

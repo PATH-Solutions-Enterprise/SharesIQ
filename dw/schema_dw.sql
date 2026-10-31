@@ -1,7 +1,6 @@
 -- ============================================================
 -- SharesIQ - Data Warehouse Dimensional Schema
--- Disciplina: COM11075 - Tópicos Especiais em BD II (UFES)
--- Modelo: Esquema Estrela (Star Schema)
+-- Arquitetura: Esquema Estrela (Star Schema - Metodologia Ralph Kimball)
 -- SGBD: PostgreSQL 18+
 -- ============================================================
 

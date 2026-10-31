@@ -65,3 +65,54 @@ def criar_empresa(
 
     finally:
         conexao.close()
+
+
+def obter_ou_criar_empresa_por_nome(
+    nome,
+    cnpj=None,
+    setor=None,
+    subsetor=None,
+    segmento=None
+):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT id
+                FROM public.empresas
+                WHERE nome = %s
+                LIMIT 1
+            """, (nome,))
+            linha = cursor.fetchone()
+            if linha:
+                return linha[0]
+
+            cursor.execute("""
+                INSERT INTO public.empresas (
+                    nome,
+                    cnpj,
+                    setor,
+                    subsetor,
+                    segmento
+                )
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING id
+            """, (
+                nome,
+                cnpj,
+                setor,
+                subsetor,
+                segmento
+            ))
+            empresa_id = cursor.fetchone()[0]
+
+        conexao.commit()
+        return empresa_id
+
+    except Exception:
+        conexao.rollback()
+        raise
+
+    finally:
+        conexao.close()

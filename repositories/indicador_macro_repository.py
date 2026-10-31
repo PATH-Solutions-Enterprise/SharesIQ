@@ -50,6 +50,13 @@ def criar_indicador_macro(
                     inadimplencia
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (data) DO UPDATE SET
+                    selic = COALESCE(EXCLUDED.selic, public.indicadores_macro.selic),
+                    ipca = COALESCE(EXCLUDED.ipca, public.indicadores_macro.ipca),
+                    dolar = COALESCE(EXCLUDED.dolar, public.indicadores_macro.dolar),
+                    ibc_br = COALESCE(EXCLUDED.ibc_br, public.indicadores_macro.ibc_br),
+                    credito_total = COALESCE(EXCLUDED.credito_total, public.indicadores_macro.credito_total),
+                    inadimplencia = COALESCE(EXCLUDED.inadimplencia, public.indicadores_macro.inadimplencia)
                 RETURNING id
             """, (
                 data,
@@ -96,5 +103,21 @@ def buscar_indicador_macro_por_data(data):
 
             return cursor.fetchone()
 
+    finally:
+        conexao.close()
+
+
+def obter_ultima_data_macro():
+    """Retorna a maior data registrada em public.indicadores_macro ou None."""
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT MAX(data)
+                FROM public.indicadores_macro
+            """)
+            resultado = cursor.fetchone()
+            return resultado[0] if resultado else None
     finally:
         conexao.close()
