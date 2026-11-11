@@ -21,6 +21,7 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 
-# Agentes de frontend
-.agents
- 
+# Agentes de frontend 
+.agents/
+**/.taste-skill/
+AGENTS.md
