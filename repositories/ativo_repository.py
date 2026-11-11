@@ -135,3 +135,66 @@ def obter_ou_criar_ativo(
 
     finally:
         conexao.close()
+
+
+def buscar_ativo_por_ticker(ticker):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    a.id,
+                    a.empresa_id,
+                    a.ticker,
+                    a.isin,
+                    a.tipo,
+                    a.mercado,
+                    a.ativo,
+                    e.nome AS empresa_nome,
+                    e.cnpj AS empresa_cnpj,
+                    e.setor,
+                    e.subsetor,
+                    e.segmento
+                FROM public.ativos a
+                JOIN public.empresas e ON e.id = a.empresa_id
+                WHERE UPPER(a.ticker) = UPPER(%s)
+                LIMIT 1
+            """, (ticker.strip(),))
+
+            return cursor.fetchone()
+
+    finally:
+        conexao.close()
+
+
+def buscar_ativo_por_id(ativo_id):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    a.id,
+                    a.empresa_id,
+                    a.ticker,
+                    a.isin,
+                    a.tipo,
+                    a.mercado,
+                    a.ativo,
+                    e.nome AS empresa_nome,
+                    e.cnpj AS empresa_cnpj,
+                    e.setor,
+                    e.subsetor,
+                    e.segmento
+                FROM public.ativos a
+                JOIN public.empresas e ON e.id = a.empresa_id
+                WHERE a.id = %s
+                LIMIT 1
+            """, (ativo_id,))
+
+            return cursor.fetchone()
+
+    finally:
+        conexao.close()
+

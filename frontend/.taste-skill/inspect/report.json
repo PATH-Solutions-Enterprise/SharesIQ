@@ -1,0 +1,2365 @@
+{
+ "url": "frontend/index.html",
+ "at": "2026-11-01T07:47:41.133Z",
+ "allow": [
+  "palette-cream",
+  "palette-claude",
+  "palette-terracotta",
+  "font-count"
+ ],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 10,
+   "filled": [
+    1,
+    0.31,
+    0.81,
+    0.86,
+    0.55,
+    0.57,
+    0.59,
+    1,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 21,
+    "css": 0,
+    "transitions": 21,
+    "scripted": 0,
+    "videos": 1,
+    "playingVideos": 1
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 8296,
+     "screens": 9.2,
+     "words": 1239,
+     "img": 7,
+     "video": 1,
+     "canvas": 0,
+     "svg": 3,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 8,
+     "videoCount": 1,
+     "uiPictures": 3,
+     "pictureSamples": [
+      "plate-b3-pregao.jpg",
+      "plate-bcb-monetario.jpg",
+      "plate-cvm-balanco.jpg",
+      "strip-b3.jpg",
+      "strip-cvm.jpg",
+      "strip-bcb.jpg",
+      "plate-editorial-seal.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "chars": 31,
+     "lines": 2,
+     "size": 68,
+     "vw": 4.7,
+     "font": "Instrument Serif",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 0.98,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.36,
+     "top": 321,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "lines": 2,
+     "size": 68,
+     "font": "Instrument Serif"
+    },
+    "headings": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "words": 5,
+      "chars": 31,
+      "lines": 2,
+      "size": 68,
+      "vw": 4.7,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.98,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.36,
+      "top": 321,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "A tríade pública do mercado brasileiro",
+      "words": 6,
+      "chars": 38,
+      "lines": 2,
+      "size": 40,
+      "vw": 2.8,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.41,
+      "top": 1138,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Do pregão bruto ao fundamento limpo",
+      "words": 6,
+      "chars": 35,
+      "lines": 2,
+      "size": 40,
+      "vw": 2.8,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.34,
+      "top": 2061,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Engenharia sem caixa-preta",
+      "words": 3,
+      "chars": 26,
+      "lines": 1,
+      "size": 40,
+      "vw": 2.8,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.52,
+      "top": 3891,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Doze métricas para ler cada balanço",
+      "words": 6,
+      "chars": 35,
+      "lines": 2,
+      "size": 40,
+      "vw": 2.8,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.025,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.33,
+      "top": 5913,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "terminal @sharesiq.com.br",
+      "words": 2,
+      "chars": 25,
+      "lines": 2,
+      "size": 88,
+      "vw": 6.1,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.43,
+      "top": 7900,
+      "tag": "a",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 6,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 6,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Plus Jakarta Sans",
+       "share": 0.75,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.21,
+       "mono": true
+      },
+      {
+       "family": "Instrument Serif",
+       "share": 0.04,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      14,
+      16,
+      22,
+      40,
+      68,
+      88
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "Plus Jakarta Sans",
+      "size": 22,
+      "leading": 1.32,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16.4
+     },
+     "measureChars": 53,
+     "max": {
+      "size": 88,
+      "vw": 6.1,
+      "font": "Instrument Serif",
+      "text": "terminal@sharesiq.com.br"
+     },
+     "monoShare": 0.21,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.03,
+     "centerShare": 0.03,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fffae8",
+     "bodyBgHsl": {
+      "h": 47,
+      "s": 1,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fffae8",
+       "top": 0,
+       "hsl": {
+        "h": 47,
+        "s": 1,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#ede3c4",
+       "top": 76,
+       "hsl": {
+        "h": 45,
+        "s": 0.53,
+        "l": 0.85
+       }
+      },
+      {
+       "color": "#f7f0d8",
+       "top": 1949,
+       "hsl": {
+        "h": 46,
+        "s": 0.66,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#000000",
+       "top": 6965,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0
+       }
+      },
+      {
+       "color": "#99775c",
+       "top": 7667,
+       "hsl": {
+        "h": 27,
+        "s": 0.25,
+        "l": 0.48
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#000000",
+       "share": 0.53
+      },
+      {
+       "color": "#4a433b",
+       "share": 0.35
+      },
+      {
+       "color": "#fffae8",
+       "share": 0.04
+      },
+      {
+       "color": "#d8ceb2",
+       "share": 0.03
+      },
+      {
+       "color": "#085e4d",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#000000",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 0
+      },
+      "fg": "#fffae8"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 3,
+     "radius": 0,
+     "height": 34,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Pular para o conteúdo principal",
+      "SHARESIQ. B3·CVM·BCB",
+      "Abrir decompositor ↗"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 7,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 3891
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.3
+     }
+    ],
+    "nav": {
+     "links": 6,
+     "fixed": false,
+     "height": 60,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "instrument serif",
+     "plus jakarta sans",
+     "jetbrains mono"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 8296,
+    "margins": {
+     "left": 28,
+     "right": 28
+    },
+    "sections": [
+     {
+      "sel": "section#hero.hero-board",
+      "tag": "section",
+      "top": 0,
+      "height": 1026,
+      "words": 112,
+      "media": 1,
+      "middle": 14,
+      "heading": {
+       "text": "O mercado lido",
+       "size": 68,
+       "tag": "h1"
+      },
+      "left": 48,
+      "right": 28,
+      "textLeft": 48,
+      "textRight": 98,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#triade.sec-about",
+      "tag": "section",
+      "top": 1026,
+      "height": 923,
+      "words": 188,
+      "media": 0,
+      "middle": 235,
+      "heading": {
+       "text": "A tríade pública do mercado brasileiro",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 28,
+      "right": 187,
+      "textLeft": 28,
+      "textRight": 187,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#conciliacao.sec-showcase",
+      "tag": "section",
+      "top": 1949,
+      "height": 1830,
+      "words": 275,
+      "media": 1,
+      "middle": 32,
+      "heading": {
+       "text": "Do pregão bruto ao fundamento limpo",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 414,
+      "right": 76,
+      "textLeft": 414,
+      "textRight": 76,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#engenharia.sec-how",
+      "tag": "section",
+      "top": 3779,
+      "height": 2022,
+      "words": 363,
+      "media": 3,
+      "middle": 52,
+      "heading": {
+       "text": "Engenharia sem caixa-preta",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 28,
+      "right": 48,
+      "textLeft": 28,
+      "textRight": 60,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#indicadores.sec-list",
+      "tag": "section",
+      "top": 5801,
+      "height": 1163,
+      "words": 231,
+      "media": 0,
+      "middle": 234,
+      "heading": {
+       "text": "Doze métricas para",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 28,
+      "right": 28,
+      "textLeft": 28,
+      "textRight": 28,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#acesso.sec-cta",
+      "tag": "section",
+      "top": 6965,
+      "height": 702,
+      "words": 47,
+      "media": 4,
+      "middle": 0,
+      "heading": {
+       "text": "Recuse múltiplos opacos:",
+       "size": 22,
+       "tag": "p"
+      },
+      "left": 0,
+      "right": 0,
+      "textLeft": 28,
+      "textRight": 922,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer#contato.sec-footer",
+      "tag": "footer",
+      "top": 7667,
+      "height": 629,
+      "words": 57,
+      "media": 0,
+      "middle": 255,
+      "heading": {
+       "text": "terminal",
+       "size": 88,
+       "tag": "a"
+      },
+      "left": 28,
+      "right": 28,
+      "textLeft": 28,
+      "textRight": 28,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "size": 68,
+      "top": 321,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 657,
+      "n": 5
+     },
+     {
+      "x": 28,
+      "n": 4
+     },
+     {
+      "x": 60,
+      "n": 4
+     },
+     {
+      "x": 609,
+      "n": 4
+     },
+     {
+      "x": 71,
+      "n": 1
+     },
+     {
+      "x": 645,
+      "n": 1
+     },
+     {
+      "x": 1047,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 20,
+    "bodySize": 14,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.13,
+    "voidBox": {
+     "x": 480,
+     "y": 720,
+     "w": 960,
+     "h": 180
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 10,
+   "filled": [
+    1,
+    0.35,
+    0.71,
+    0.79,
+    0.45,
+    0.36,
+    0.71,
+    0.87,
+    1,
+    1
+   ],
+   "motion": {
+    "elements": 21,
+    "css": 0,
+    "transitions": 21,
+    "scripted": 0,
+    "videos": 1,
+    "playingVideos": 1
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 10154,
+     "screens": 9.9,
+     "words": 1239,
+     "img": 7,
+     "video": 1,
+     "canvas": 0,
+     "svg": 3,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 8,
+     "videoCount": 1,
+     "uiPictures": 4,
+     "pictureSamples": [
+      "plate-b3-pregao.jpg",
+      "plate-bcb-monetario.jpg",
+      "plate-cvm-balanco.jpg",
+      "strip-b3.jpg",
+      "strip-cvm.jpg",
+      "strip-bcb.jpg",
+      "plate-editorial-seal.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "chars": 31,
+     "lines": 2,
+     "size": 52,
+     "vw": 6.8,
+     "font": "Instrument Serif",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 0.98,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.46,
+     "top": 274,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "lines": 2,
+     "size": 52,
+     "font": "Instrument Serif"
+    },
+    "headings": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "words": 5,
+      "chars": 31,
+      "lines": 2,
+      "size": 52,
+      "vw": 6.8,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.98,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 274,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "A tríade pública do mercado brasileiro",
+      "words": 6,
+      "chars": 38,
+      "lines": 2,
+      "size": 40,
+      "vw": 5.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.63,
+      "top": 1112,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Do pregão bruto ao fundamento limpo",
+      "words": 6,
+      "chars": 35,
+      "lines": 1,
+      "size": 40,
+      "vw": 5.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.96,
+      "top": 2285,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Engenharia sem caixa-preta",
+      "words": 3,
+      "chars": 26,
+      "lines": 1,
+      "size": 40,
+      "vw": 5.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.96,
+      "top": 4168,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Doze métricas para ler cada balanço",
+      "words": 6,
+      "chars": 35,
+      "lines": 2,
+      "size": 40,
+      "vw": 5.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.025,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.61,
+      "top": 7363,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "terminal @sharesiq.com.br",
+      "words": 2,
+      "chars": 25,
+      "lines": 2,
+      "size": 64,
+      "vw": 8.3,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.59,
+      "top": 9767,
+      "tag": "a",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 6,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 0,
+     "medianWords": 6,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Plus Jakarta Sans",
+       "share": 0.75,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.21,
+       "mono": true
+      },
+      {
+       "family": "Instrument Serif",
+       "share": 0.04,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      14,
+      16,
+      22,
+      40,
+      52,
+      64
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "Plus Jakarta Sans",
+      "size": 22,
+      "leading": 1.32,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16.4
+     },
+     "measureChars": 44,
+     "max": {
+      "size": 64,
+      "vw": 8.3,
+      "font": "Instrument Serif",
+      "text": "terminal@sharesiq.com.br"
+     },
+     "monoShare": 0.21,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.03,
+     "centerShare": 0.03,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fffae8",
+     "bodyBgHsl": {
+      "h": 47,
+      "s": 1,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fffae8",
+       "top": 0,
+       "hsl": {
+        "h": 47,
+        "s": 1,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#f7f0d8",
+       "top": 2197,
+       "hsl": {
+        "h": 46,
+        "s": 0.66,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#000000",
+       "top": 8743,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0
+       }
+      },
+      {
+       "color": "#99775c",
+       "top": 9533,
+       "hsl": {
+        "h": 27,
+        "s": 0.25,
+        "l": 0.48
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#000000",
+       "share": 0.53
+      },
+      {
+       "color": "#4a433b",
+       "share": 0.35
+      },
+      {
+       "color": "#fffae8",
+       "share": 0.04
+      },
+      {
+       "color": "#d8ceb2",
+       "share": 0.03
+      },
+      {
+       "color": "#085e4d",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#000000",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 0
+      },
+      "fg": "#fffae8"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 3,
+     "radius": 0,
+     "height": 34,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Pular para o conteúdo principal",
+      "SHARESIQ. B3·CVM·BCB",
+      "Abrir decompositor ↗"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 7,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 3,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 6117
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.17
+     }
+    ],
+    "nav": {
+     "links": 6,
+     "fixed": false,
+     "height": 60,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "instrument serif",
+     "plus jakarta sans",
+     "jetbrains mono"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 10154,
+    "margins": {
+     "left": 17,
+     "right": 17
+    },
+    "sections": [
+     {
+      "sel": "section#hero.hero-board",
+      "tag": "section",
+      "top": 0,
+      "height": 1024,
+      "words": 112,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "O mercado lido",
+       "size": 52,
+       "tag": "h1"
+      },
+      "left": 37,
+      "right": 4,
+      "textLeft": 37,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#triade.sec-about",
+      "tag": "section",
+      "top": 1024,
+      "height": 1173,
+      "words": 188,
+      "media": 0,
+      "middle": 33,
+      "heading": {
+       "text": "A tríade pública do mercado brasileiro",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 17,
+      "right": 17,
+      "textLeft": 17,
+      "textRight": 17,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.showcase-header.reveal-item",
+      "tag": "div",
+      "top": 2285,
+      "height": 155,
+      "words": 36,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 17,
+      "right": 271,
+      "textLeft": 17,
+      "textRight": 271,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.showcase-states-stack",
+      "tag": "div",
+      "top": 2496,
+      "height": 746,
+      "words": 127,
+      "media": 0,
+      "middle": 41,
+      "heading": {
+       "text": "Cotação bruta",
+       "size": 22,
+       "tag": "div"
+      },
+      "left": 33,
+      "right": 40,
+      "textLeft": 33,
+      "textRight": 40,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.decompositor-wrap.reveal-item",
+      "tag": "div",
+      "top": 3298,
+      "height": 694,
+      "words": 106,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "R$ 54,20",
+       "size": 22,
+       "tag": "code"
+      },
+      "left": 42,
+      "right": 42,
+      "textLeft": 42,
+      "textRight": 55,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.how-media-col.reveal-item",
+      "tag": "div",
+      "top": 6117,
+      "height": 1069,
+      "words": 51,
+      "media": 3,
+      "middle": 20,
+      "heading": null,
+      "left": 17,
+      "right": 17,
+      "textLeft": 31,
+      "textRight": 38,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.how-exchanges-col",
+      "tag": "div",
+      "top": 4168,
+      "height": 1798,
+      "words": 294,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Primeiro, ajustamos a série bruta da B3 por proven",
+       "size": 22,
+       "tag": "p"
+      },
+      "left": 17,
+      "right": 37,
+      "textLeft": 17,
+      "textRight": 49,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#indicadores.sec-list",
+      "tag": "section",
+      "top": 7275,
+      "height": 1469,
+      "words": 231,
+      "media": 0,
+      "middle": 82,
+      "heading": {
+       "text": "Doze métricas para",
+       "size": 40,
+       "tag": "h2"
+      },
+      "left": 17,
+      "right": 17,
+      "textLeft": 17,
+      "textRight": 17,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#acesso.sec-cta",
+      "tag": "section",
+      "top": 8743,
+      "height": 790,
+      "words": 47,
+      "media": 4,
+      "middle": 0,
+      "heading": {
+       "text": "Recuse múltiplos opacos:",
+       "size": 22,
+       "tag": "p"
+      },
+      "left": 0,
+      "right": 0,
+      "textLeft": 17,
+      "textRight": 261,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer#contato.sec-footer",
+      "tag": "footer",
+      "top": 9533,
+      "height": 621,
+      "words": 57,
+      "media": 0,
+      "middle": 28,
+      "heading": {
+       "text": "terminal",
+       "size": 64,
+       "tag": "a"
+      },
+      "left": 17,
+      "right": 17,
+      "textLeft": 17,
+      "textRight": 17,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "size": 52,
+      "top": 274,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 17,
+      "n": 12
+     },
+     {
+      "x": 49,
+      "n": 4
+     },
+     {
+      "x": 267,
+      "n": 2
+     },
+     {
+      "x": 472,
+      "n": 1
+     },
+     {
+      "x": 642,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 20,
+    "bodySize": 14,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.92,
+    0.71,
+    0.43,
+    0.62,
+    0.66,
+    0.81,
+    0.53,
+    0.57,
+    0.49,
+    0.51,
+    0.86,
+    0.88
+   ],
+   "motion": {
+    "elements": 18,
+    "css": 0,
+    "transitions": 18,
+    "scripted": 0,
+    "videos": 1,
+    "playingVideos": 1
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 13093,
+     "screens": 15.5,
+     "words": 1221,
+     "img": 7,
+     "video": 1,
+     "canvas": 0,
+     "svg": 3,
+     "sections": 6,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 4,
+     "videoCount": 1,
+     "uiPictures": 7,
+     "pictureSamples": [
+      "plate-b3-pregao.jpg",
+      "plate-bcb-monetario.jpg",
+      "plate-cvm-balanco.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "chars": 31,
+     "lines": 2,
+     "size": 40,
+     "vw": 10.3,
+     "font": "Instrument Serif",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 0.98,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.82,
+     "top": 137,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "O mercado lido pelo fundamento.",
+     "words": 5,
+     "lines": 2,
+     "size": 40,
+     "font": "Instrument Serif"
+    },
+    "headings": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "words": 5,
+      "chars": 31,
+      "lines": 2,
+      "size": 40,
+      "vw": 10.3,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.98,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.82,
+      "top": 137,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Cada múltiplo exibido na tela preserva o vínculo direto com a conta contábil da DFP/ITR e com a série oficial do SGS.",
+      "words": 22,
+      "chars": 117,
+      "lines": 4,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 400,
+      "tracking": 0,
+      "leading": 1.32,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.75,
+      "top": 688,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Três fontes públicas conciliadas ao centavo antes de qualquer indicador chegar à tela.",
+      "words": 13,
+      "chars": 86,
+      "lines": 4,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 400,
+      "tracking": 0,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.77,
+      "top": 931,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Sem projeções vendidas como fato: apenas histórico oficial auditável ponto a ponto.",
+      "words": 12,
+      "chars": 83,
+      "lines": 3,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 500,
+      "tracking": 0,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.77,
+      "top": 1133,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "A tríade pública do mercado brasileiro",
+      "words": 6,
+      "chars": 38,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.06,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1348,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Do pregão bruto ao fundamento limpo",
+      "words": 6,
+      "chars": 35,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 2812,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Cotação bruta 1. Ingestão B3 (COTAHIST)",
+      "words": 6,
+      "chars": 39,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 3329,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Conciliação CVM 2. Padronização DFP / ITR",
+      "words": 7,
+      "chars": 41,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 3810,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Valor real BCB 3. Confronto Selic / CDI",
+      "words": 8,
+      "chars": 39,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 4170,
+      "tag": "div",
+      "kind": "heading"
+     },
+     {
+      "text": "Engenharia sem caixa-preta",
+      "words": 3,
+      "chars": 26,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.08,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 5442,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Primeiro, ajustamos a série bruta da B3 por proventos, desdobramentos e grupamentos.",
+      "words": 12,
+      "chars": 84,
+      "lines": 3,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.35,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 5694,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Depois, extraímos o NOPAT e o capital investido diretamente das contas padronizadas da CVM.",
+      "words": 14,
+      "chars": 91,
+      "lines": 3,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.35,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 6413,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Por fim, confrontamos o retorno de cada setor com o custo de oportunidade da Selic no Banco Central.",
+      "words": 18,
+      "chars": 100,
+      "lines": 4,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Plus Jakarta Sans",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.35,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 7217,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Doze métricas para ler cada balanço",
+      "words": 6,
+      "chars": 35,
+      "lines": 2,
+      "size": 32,
+      "vw": 8.2,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.025,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 9969,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Recuse múltiplos opacos: abra o decompositor auditado sobre a base oficial B3, CVM e BCB.",
+      "words": 15,
+      "chars": 89,
+      "lines": 3,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": 0,
+      "leading": 1.32,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 11939,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "terminal @sharesiq.com.br",
+      "words": 2,
+      "chars": 25,
+      "lines": 2,
+      "size": 40,
+      "vw": 10.3,
+      "font": "Instrument Serif",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 0.96,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.72,
+      "top": 12695,
+      "tag": "a",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 16,
+     "maxLines": 4,
+     "over2Lines": 0,
+     "statements": 7,
+     "centered": 0,
+     "medianWords": 8,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Plus Jakarta Sans",
+       "share": 0.75,
+       "mono": false
+      },
+      {
+       "family": "JetBrains Mono",
+       "share": 0.22,
+       "mono": true
+      },
+      {
+       "family": "Instrument Serif",
+       "share": 0.04,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      14,
+      16,
+      22,
+      32,
+      40
+     ],
+     "sizeCount": 5,
+     "notLoaded": [],
+     "body": {
+      "font": "Plus Jakarta Sans",
+      "size": 22,
+      "leading": 1.32,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 16.4
+     },
+     "measureChars": 33,
+     "max": {
+      "size": 40,
+      "vw": 10.3,
+      "font": "Instrument Serif",
+      "text": "O mercado lidopelo fundamento."
+     },
+     "monoShare": 0.22,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "JetBrains Mono"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.03,
+     "centerShare": 0.02,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fffae8",
+     "bodyBgHsl": {
+      "h": 47,
+      "s": 1,
+      "l": 0.95
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fffae8",
+       "top": 0,
+       "hsl": {
+        "h": 47,
+        "s": 1,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#f7f0d8",
+       "top": 70,
+       "hsl": {
+        "h": 46,
+        "s": 0.66,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#000000",
+       "top": 8443,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0
+       }
+      },
+      {
+       "color": "#99775c",
+       "top": 12391,
+       "hsl": {
+        "h": 27,
+        "s": 0.25,
+        "l": 0.48
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#000000",
+       "share": 0.53
+      },
+      {
+       "color": "#4a433b",
+       "share": 0.34
+      },
+      {
+       "color": "#fffae8",
+       "share": 0.04
+      },
+      {
+       "color": "#d8ceb2",
+       "share": 0.03
+      },
+      {
+       "color": "#085e4d",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#000000",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 0
+      },
+      "fg": "#fffae8"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 3,
+     "radius": 0,
+     "height": 34,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Pular para o conteúdo principal",
+      "SHARESIQ. B3·CVM·BCB",
+      "Abrir decompositor ↗"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 5,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.29
+     }
+    ],
+    "nav": {
+     "links": 2,
+     "fixed": false,
+     "height": 54,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "instrument serif",
+     "plus jakarta sans",
+     "jetbrains mono"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 13093,
+    "margins": {
+     "left": 16,
+     "right": 16
+    },
+    "sections": [
+     {
+      "sel": "section#hero.hero-board",
+      "tag": "section",
+      "top": 0,
+      "height": 1276,
+      "words": 107,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "O mercado lido",
+       "size": 40,
+       "tag": "h1"
+      },
+      "left": 16,
+      "right": 16,
+      "textLeft": 36,
+      "textRight": 50,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.about-facts.reveal-item",
+      "tag": "div",
+      "top": 1909,
+      "height": 146,
+      "words": 27,
+      "media": 0,
+      "middle": 65,
+      "heading": null,
+      "left": 16,
+      "right": 58,
+      "textLeft": 16,
+      "textRight": 58,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.about-lead-wrap.reveal-item",
+      "tag": "div",
+      "top": 1348,
+      "height": 513,
+      "words": 76,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Analisar uma companhia listada no Brasil exige ali",
+       "size": 22,
+       "tag": "p"
+      },
+      "left": 16,
+      "right": 19,
+      "textLeft": 16,
+      "textRight": 19,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.about-lists-grid.reveal-item",
+      "tag": "div",
+      "top": 2222,
+      "height": 446,
+      "words": 67,
+      "media": 0,
+      "middle": 108,
+      "heading": null,
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.showcase-header.reveal-item",
+      "tag": "div",
+      "top": 2812,
+      "height": 206,
+      "words": 42,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Do pregão bruto ao fundamento limpo",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 19,
+      "textLeft": 16,
+      "textRight": 19,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.showcase-states-stack",
+      "tag": "div",
+      "top": 3074,
+      "height": 1145,
+      "words": 127,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Cotação bruta",
+       "size": 22,
+       "tag": "div"
+      },
+      "left": 16,
+      "right": 54,
+      "textLeft": 16,
+      "textRight": 54,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.decompositor-wrap.reveal-item",
+      "tag": "div",
+      "top": 4275,
+      "height": 1023,
+      "words": 106,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "R$ 54,20",
+       "size": 22,
+       "tag": "code"
+      },
+      "left": 41,
+      "right": 41,
+      "textLeft": 41,
+      "textRight": 51,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.how-media-col.reveal-item",
+      "tag": "div",
+      "top": 8443,
+      "height": 1382,
+      "words": 51,
+      "media": 3,
+      "middle": 0,
+      "heading": null,
+      "left": 16,
+      "right": 16,
+      "textLeft": 30,
+      "textRight": 34,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.how-exchanges-col",
+      "tag": "div",
+      "top": 5442,
+      "height": 2828,
+      "words": 297,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Engenharia sem caixa-preta",
+       "size": 32,
+       "tag": "h2"
+      },
+      "left": 16,
+      "right": 18,
+      "textLeft": 16,
+      "textRight": 18,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.list-left-column.reveal-item",
+      "tag": "div",
+      "top": 10096,
+      "height": 218,
+      "words": 45,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 16,
+      "right": 88,
+      "textLeft": 16,
+      "textRight": 88,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.list-table-wrap.reveal-item",
+      "tag": "div",
+      "top": 10362,
+      "height": 1081,
+      "words": 171,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 16,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#acesso.sec-cta",
+      "tag": "section",
+      "top": 11503,
+      "height": 888,
+      "words": 47,
+      "media": 3,
+      "middle": 0,
+      "heading": {
+       "text": "Recuse múltiplos opacos:",
+       "size": 22,
+       "tag": "p"
+      },
+      "left": 0,
+      "right": 0,
+      "textLeft": 16,
+      "textRight": 37,
+      "fullBleed": true,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer#contato.sec-footer",
+      "tag": "footer",
+      "top": 12391,
+      "height": 702,
+      "words": 57,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "terminal",
+       "size": 40,
+       "tag": "a"
+      },
+      "left": 16,
+      "right": 20,
+      "textLeft": 16,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "O mercado lido pelo fundamento.",
+      "size": 40,
+      "top": 137,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 16,
+      "n": 14
+     },
+     {
+      "x": 36,
+      "n": 5
+     },
+     {
+      "x": 48,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 20,
+    "bodySize": 14,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\desktop-fold.jpg",
+   "pages": [
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\desktop-page-01.jpg",
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\desktop-page-02.jpg",
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\desktop-page-03.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\tablet-fold.jpg",
+   "pages": [
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\tablet-page-01.jpg",
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\mobile-fold.jpg",
+   "pages": [
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\mobile-page-01.jpg",
+    "C:\\Projetos\\SharesIQ\\frontend\\.taste-skill\\inspect\\mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

@@ -116,3 +116,27 @@ def obter_ou_criar_empresa_por_nome(
 
     finally:
         conexao.close()
+
+
+def buscar_empresa_por_id(empresa_id):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    id,
+                    nome,
+                    cnpj,
+                    setor,
+                    subsetor,
+                    segmento
+                FROM public.empresas
+                WHERE id = %s
+            """, (empresa_id,))
+
+            return cursor.fetchone()
+
+    finally:
+        conexao.close()
+

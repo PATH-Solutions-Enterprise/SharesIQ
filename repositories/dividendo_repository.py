@@ -89,3 +89,29 @@ def listar_dividendos_por_ativo(ativo_id):
 
     finally:
         conexao.close()
+
+
+def listar_dividendos_por_ticker(ticker):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    d.id,
+                    d.ativo_id,
+                    a.ticker,
+                    d.data_com,
+                    d.data_pagamento,
+                    d.tipo,
+                    d.valor_por_acao
+                FROM public.dividendos d
+                JOIN public.ativos a ON a.id = d.ativo_id
+                WHERE UPPER(a.ticker) = UPPER(%s)
+                ORDER BY d.data_pagamento DESC NULLS LAST, d.data_com DESC NULLS LAST
+            """, (ticker.strip(),))
+
+            return cursor.fetchall()
+
+    finally:
+        conexao.close()

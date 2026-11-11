@@ -121,3 +121,71 @@ def obter_ultima_data_macro():
             return resultado[0] if resultado else None
     finally:
         conexao.close()
+
+
+def listar_indicadores_macro_filtrados(data_inicio=None, data_fim=None, limite=252):
+    conexao = conectar()
+
+    try:
+        condicoes = []
+        parametros = []
+
+        if data_inicio:
+            condicoes.append("data >= %s")
+            parametros.append(data_inicio)
+
+        if data_fim:
+            condicoes.append("data <= %s")
+            parametros.append(data_fim)
+
+        where_sql = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
+        limite_int = max(1, min(int(limite or 252), 5000))
+        parametros.append(limite_int)
+
+        with conexao.cursor() as cursor:
+            cursor.execute(f"""
+                SELECT
+                    id,
+                    data,
+                    selic,
+                    ipca,
+                    dolar,
+                    ibc_br,
+                    credito_total,
+                    inadimplencia
+                FROM public.indicadores_macro
+                {where_sql}
+                ORDER BY data DESC
+                LIMIT %s
+            """, tuple(parametros))
+
+            return cursor.fetchall()
+
+    finally:
+        conexao.close()
+
+
+def obter_ultimo_indicador_macro():
+    """Retorna o registro mais recente de public.indicadores_macro ou None."""
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    id,
+                    data,
+                    selic,
+                    ipca,
+                    dolar,
+                    ibc_br,
+                    credito_total,
+                    inadimplencia
+                FROM public.indicadores_macro
+                ORDER BY data DESC
+                LIMIT 1
+            """)
+            return cursor.fetchone()
+    finally:
+        conexao.close()
+

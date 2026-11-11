@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SharesIQ · Inteligência Financeira e Fundamentos B3, CVM e Banco Central</title>
+  <meta name="description" content="Plataforma editorial de inteligência financeira para análise do mercado acionário brasileiro integrando cotações da B3, balanços da CVM e indicadores macroeconômicos do Banco Central.">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
+
+  <main id="conteudo-principal">
+    <!-- ====================================================================
+         HERO : Two-by-two board (editorial-report)
+         ==================================================================== -->
+    <section id="hero" class="hero-board" aria-label="Apresentação institucional SharesIQ">
+      <header class="hero-topbar">
+        <a href="#hero" class="tile-logo" aria-label="SharesIQ Página Inicial">
+          <span>SHARESIQ.</span>
+          <code>B3·CVM·BCB</code>
+        </a>
+        <nav class="tile-nav" aria-label="Navegação principal">
+          <a href="#triade">Tríade pública</a>
+          <a href="#conciliacao">Conciliação</a>
+          <a href="#engenharia">Engenharia</a>
+          <a href="#indicadores">Indicadores</a>
+        </nav>
+        <a class="tile-action" href="#decompositor-terminal">
+          <span>Abrir decompositor</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </header>
+
+      <!-- Top-Left Tile: Headline & Standfirst -->
+      <div class="hero-tile-title">
+        <p class="hero-edition-note">Relatório permanente do mercado acionário&nbsp;brasileiro</p>
+        <div class="hero-headline-group">
+          <h1>O mercado lido<br>pelo&nbsp;fundamento.</h1>
+          <p class="hero-standfirst">
+            Cotações históricas da B3, demonstrações auditadas da CVM e curvas monetárias do Banco Central cruzadas em um único livro&nbsp;analítico.
+          </p>
+        </div>
+      </div>
+
+      <!-- Top-Right Tile: Shutter Architectural / Market Plate -->
+      <div class="hero-tile-photo shutter">
+        <img
+          src="assets/media/plate-b3-pregao.jpg"
+          width="1280"
+          height="854"
+          alt="Arquitetura clássica do centro financeiro de São Paulo combinada à grade de cotações da B3"
+          fetchpriority="high"
+        >
+      </div>
+
+      <!-- Bottom-Left Tile: Warm Vellum Index Statement -->
+      <div class="hero-tile-ledger">
+        <p class="hero-ledger-note">Arquitetura de dados&nbsp;verificável</p>
+        <p class="hero-ledger-statement">
+          Cada múltiplo exibido na tela preserva o vínculo direto com a conta contábil da DFP/ITR e com a série oficial do&nbsp;SGS.
+        </p>
+        <div class="hero-ledger-meta">
+          <span><code class="fig">418</code> companhias listadas</span>
+          <span><code class="fig">16</code> anos de balanços</span>
+          <span><code class="fig">42</code> séries macro BCB</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Tile: Split into Dark Tile & Sorrell Brown Tile -->
+      <div class="hero-tile-split">
+        <div class="hero-subtile-dark">
+          <p>Três fontes públicas conciliadas ao centavo antes de qualquer indicador chegar à&nbsp;tela.</p>
+          <span class="subtile-foot">Lote diário verificado · <code class="fig">SHA-256</code></span>
+        </div>
+        <div class="hero-subtile-accent">
+          <p>Sem projeções vendidas como fato: apenas histórico oficial auditável ponto a&nbsp;ponto.</p>
+          <span class="subtile-foot">Padrão contábil IFRS / CPC</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 1 (about) : Side facts, wide paragraph (#triade)
+         ==================================================================== -->
+    <section id="triade" class="sec-about" aria-labelledby="heading-triade">
+      <!-- Row 1, Left: 3 stacked side facts -->
+      <div class="about-facts reveal-item">
+        <div class="about-fact-item">
+          <span class="about-fact-label">Fontes primárias</span>
+          <span class="about-fact-value">B3 S.A., CVM Dados Abertos e BCB&nbsp;SGS</span>
+        </div>
+        <div class="about-fact-item">
+          <span class="about-fact-label">Modelagem analítica</span>
+          <span class="about-fact-value">Esquema Estrela em PostgreSQL e&nbsp;dbt</span>
+        </div>
+        <div class="about-fact-item">
+          <span class="about-fact-label">Regime contábil</span>
+          <span class="about-fact-value">IFRS / CPC · Séries desde&nbsp;2010</span>
+        </div>
+      </div>
+
+      <!-- Row 1, Right (from 42% axis): Lead heading & wide paragraph -->
+      <div class="about-lead-wrap reveal-item">
+        <h2 id="heading-triade">A tríade pública do mercado&nbsp;brasileiro</h2>
+        <p class="about-lead-paragraph">
+          Analisar uma companhia listada no Brasil exige alinhar três relógios que raramente conversam: o fechamento diário do pregão na B3, o regime de competência trimestral das demonstrações enviadas à CVM e as decisões do COPOM registradas no Banco Central. Quando essas bases são lidas isoladamente, bonificações distorcem séries de preço, créditos fiscais eventuais inflam o lucro líquido e o custo de oportunidade da Selic desaparece da avaliação&nbsp;fundamentalista.
+        </p>
+      </div>
+
+      <!-- Row 2, Left: Plain record label -->
+      <div class="about-record-label reveal-item">
+        Catálogo de ingestão
+        <span>Tabelas dimensionais, fatos e séries oficiais&nbsp;reconciliadas</span>
+      </div>
+
+      <!-- Row 2, Right (from 42% axis): Two 260px record lists -->
+      <div class="about-lists-grid reveal-item">
+        <ul class="about-record-list" aria-label="Tabelas do Data Warehouse SharesIQ">
+          <li><span class="about-record-name">dim_empresa</span><code class="about-record-meta fig">CNPJ · CVM</code></li>
+          <li><span class="about-record-name">dim_ativo_b3</span><code class="about-record-meta fig">ISIN · Ticker</code></li>
+          <li><span class="about-record-name">dim_calendario</span><code class="about-record-meta fig">Pregão · COPOM</code></li>
+          <li><span class="about-record-name">fato_cotacao_diaria</span><code class="about-record-meta fig">COTAHIST B3</code></li>
+          <li><span class="about-record-name">fato_demonstracao</span><code class="about-record-meta fig">DFP · ITR CVM</code></li>
+          <li><span class="about-record-name">fato_proventos</span><code class="about-record-meta fig">Div · JCP · Bon</code></li>
+          <li><span class="about-record-name">fato_serie_macro</span><code class="about-record-meta fig">SGS · Focus</code></li>
+        </ul>
+        <ul class="about-record-list" aria-label="Séries oficiais integradas">
+          <li><span class="about-record-name">Taxa Selic Meta</span><code class="about-record-meta fig">SGS #432</code></li>
+          <li><span class="about-record-name">CDI Diário Cetip</span><code class="about-record-meta fig">SGS #4389</code></li>
+          <li><span class="about-record-name">IPCA Acumulado 12m</span><code class="about-record-meta fig">SGS #433</code></li>
+          <li><span class="about-record-name">Câmbio PTAX Venda</span><code class="about-record-meta fig">SGS #1</code></li>
+          <li><span class="about-record-name">Atividade IBC-Br</span><code class="about-record-meta fig">SGS #24363</code></li>
+          <li><span class="about-record-name">Balanço Patrimonial</span><code class="about-record-meta fig">CVM Conta 1/2</code></li>
+          <li><span class="about-record-name">DRE e Fluxo de Caixa</span><code class="about-record-meta fig">CVM Conta 3/6</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 2 (showcase) : One row, three states + Live Workbench (#conciliacao)
+         ==================================================================== -->
+    <section id="conciliacao" class="sec-showcase" aria-labelledby="heading-conciliacao">
+      <div class="showcase-header reveal-item">
+        <h2 id="heading-conciliacao">Do pregão bruto ao fundamento&nbsp;limpo</h2>
+        <p>
+          O registro de <code class="fig">WEGE3</code> em três estágios sucessivos de apuração: como chega do arquivo diário da B3, quando tem seus eventos não recorrentes conciliados na CVM e quando é confrontado com o juro real do Banco&nbsp;Central.
+        </p>
+      </div>
+
+      <div class="showcase-states-stack">
+        <!-- State 1: Raw B3 Arrival -->
+        <div class="showcase-state-row reveal-item">
+          <div class="showcase-state-word">
+            Cotação bruta
+            <span>1. Ingestão B3 (COTAHIST)</span>
+          </div>
+          <div data-ui>
+            <div class="ui-row-card">
+              <div class="ui-row-top">
+                <div class="ui-identity">
+                  <code class="ui-ticker fig">WEGE3</code>
+                  <span class="ui-company">WEG S.A.</span>
+                  <span class="ui-source-tag">Lote B3 <code class="fig">#2025-12-30</code></span>
+                </div>
+                <span class="ui-badge-warn">◆ Sem filtro contábil</span>
+              </div>
+              <div class="ui-metrics-strip">
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Fechamento ajustado</span>
+                  <code class="ui-metric-val fig">R$ 54,20</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Volume financeiro</span>
+                  <code class="ui-metric-val fig">R$ 412,8 mi</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">P/L aparente</span>
+                  <code class="ui-metric-val fig">31,4x</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Retorno 24m nominal</span>
+                  <code class="ui-metric-val ui-delta-pos fig">▲ +42,6%</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- State 2: Live Interactive CVM Reconciliation -->
+        <div class="showcase-state-row reveal-item">
+          <div class="showcase-state-word">
+            Conciliação CVM
+            <span>2. Padronização DFP / ITR</span>
+          </div>
+          <div data-ui id="state-row-middle">
+            <div class="ui-row-card">
+              <div class="ui-row-top">
+                <div class="ui-identity">
+                  <code class="ui-ticker fig">WEGE3</code>
+                  <span class="ui-company">CVM <code class="fig">#005410</code> · Conta <code class="fig">3.05</code></span>
+                </div>
+                <span id="middle-status-badge" class="ui-badge-warn">◆ 1 ajuste pendente</span>
+              </div>
+              <div class="ui-metrics-strip">
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">EBITDA LTM CVM</span>
+                  <code id="middle-ebitda-val" class="ui-metric-val fig">R$ 8,11 bi</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">NOPAT recorrente</span>
+                  <code class="ui-metric-val fig">R$ 6,48 bi</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">P/L normalizado</span>
+                  <code id="middle-pl-val" class="ui-metric-val fig">31,4x (nominal)</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Caixa líquido</span>
+                  <code class="ui-metric-val ui-delta-pos fig">▲ +R$ 3,92 bi</code>
+                </div>
+              </div>
+              <div class="ui-action-bar">
+                <span class="ui-action-note">Nota explicativa 18: crédito tributário de subvenção e variação cambial&nbsp;puntual.</span>
+                <button type="button" id="btn-reconcile-row" class="ui-btn" aria-pressed="false">
+                  Expurgar efeito não recorrente
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- State 3: Finished BCB Real Value Reading -->
+        <div class="showcase-state-row reveal-item">
+          <div class="showcase-state-word">
+            Valor real BCB
+            <span>3. Confronto Selic / CDI</span>
+          </div>
+          <div data-ui id="state-row-final">
+            <div class="ui-row-card">
+              <div class="ui-row-top">
+                <div class="ui-identity">
+                  <code class="ui-ticker fig">WEGE3</code>
+                  <span class="ui-company">Leitura consolidada B3 × CVM × BCB</span>
+                </div>
+                <span class="ui-badge-pos">▲ Auditado · Spread positivo</span>
+              </div>
+              <div class="ui-metrics-strip">
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">ROIC auditado</span>
+                  <code class="ui-metric-val fig">34,8%</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Selic Meta (SGS #432)</span>
+                  <code class="ui-metric-val fig">11,25%</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Spread econômico</span>
+                  <code class="ui-metric-val ui-delta-pos fig">▲ +2.355 bps</code>
+                </div>
+                <div class="ui-metric-cell">
+                  <span class="ui-metric-label">Excesso sobre CDI</span>
+                  <code class="ui-metric-val ui-delta-pos fig">▲ +21,2 p.p.</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Decompositor B3 x CVM x BCB -->
+      <div class="decompositor-wrap reveal-item">
+        <div data-ui id="decompositor-terminal" class="ui-workbench" role="region" aria-label="Decompositor interativo B3, CVM e Banco Central">
+          <div class="ui-workbench-head">
+            <div>
+              <div class="ui-workbench-title">Decompositor de Retorno e Criação de Valor (1T24 a 4T25)</div>
+              <div id="wb-asset-sub" class="ui-workbench-sub">
+                <code class="fig">WEGE3</code> · WEG S.A. · CVM <code class="fig">#005410</code> · Bens Industriais · Novo Mercado
+              </div>
+            </div>
+            <div id="workbench-legend"></div>
+          </div>
+
+          <div class="ui-controls-row">
+            <div class="ui-segmented" role="tablist" aria-label="Selecionar ativo da B3">
+              <button type="button" class="ui-seg-btn" role="tab" data-ticker-btn="WEGE3" aria-selected="true"><code class="fig">WEGE3</code></button>
+              <button type="button" class="ui-seg-btn" role="tab" data-ticker-btn="ITUB4" aria-selected="false"><code class="fig">ITUB4</code></button>
+              <button type="button" class="ui-seg-btn" role="tab" data-ticker-btn="VALE3" aria-selected="false"><code class="fig">VALE3</code></button>
+              <button type="button" class="ui-seg-btn" role="tab" data-ticker-btn="PETR4" aria-selected="false"><code class="fig">PETR4</code></button>
+            </div>
+
+            <div class="ui-segmented" role="group" aria-label="Selecionar lente analítica">
+              <button type="button" class="ui-seg-btn" data-lens-btn="roic" aria-pressed="true">ROIC vs. Selic (CVM × BCB)</button>
+              <button type="button" class="ui-seg-btn" data-lens-btn="retorno" aria-pressed="false">Retorno vs. CDI (B3 × BCB)</button>
+            </div>
+          </div>
+
+          <div class="ui-kpi-strip">
+            <div class="ui-kpi-box">
+              <span class="ui-kpi-label">Cotação B3 (Fechamento)</span>
+              <code id="wb-kpi-price" class="ui-kpi-figure fig">R$ 54,20</code>
+              <span id="wb-kpi-price-delta" class="ui-kpi-delta ui-delta-pos">▲ +1,84% no pregão B3</span>
+            </div>
+            <div class="ui-kpi-box">
+              <span class="ui-kpi-label">ROIC LTM (CVM DFP/ITR)</span>
+              <code id="wb-kpi-roic" class="ui-kpi-figure fig">34,8%</code>
+              <span id="wb-kpi-spread" class="ui-kpi-delta ui-delta-pos">▲ +2355 bps vs. Selic</span>
+            </div>
+            <div class="ui-kpi-box">
+              <span class="ui-kpi-label">Múltiplo P/L Auditado</span>
+              <code id="wb-kpi-pl" class="ui-kpi-figure fig">31,4x</code>
+              <span id="wb-kpi-dy" class="ui-kpi-delta">DY 1,92% · EV/EBITDA 22,8x</span>
+            </div>
+            <div class="ui-kpi-box">
+              <span class="ui-kpi-label">Alfa Acumulado vs. CDI</span>
+              <code id="wb-kpi-alpha" class="ui-kpi-figure fig">+21,2%</code>
+              <span id="wb-kpi-cdi" class="ui-kpi-delta ui-delta-pos">▲ Acima do CDI (21,4%)</span>
+            </div>
+          </div>
+
+          <div id="workbench-chart" class="ui-chart-stage"></div>
+
+          <div class="ui-workbench-foot">
+            <span id="wb-audit-note">DFP/ITR CVM #005410 conciliada com série SGS #432 (Selic) e COTAHIST B3.</span>
+            <span>Fonte primária verificada · Zero interpolação sintética</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 3 (how-it-works) : Call and response column (#engenharia)
+         ==================================================================== -->
+    <section id="engenharia" class="sec-how" aria-labelledby="heading-engenharia">
+      <!-- Column 1: Left Index Note -->
+      <div class="how-index-col reveal-item">
+        <strong>Pipeline aberto</strong>
+        <span>DAGs Airflow, modelos dbt Core e consultas SQL auditáveis de ponta a&nbsp;ponta.</span>
+      </div>
+
+      <!-- Column 2: Video Loop & Documentary Plates -->
+      <div class="how-media-col reveal-item">
+        <div class="how-video-wrap">
+          <video
+            data-viewport-video
+            autoplay
+            loop
+            muted
+            playsinline
+            width="640"
+            height="360"
+            poster="assets/media/b3-tape-poster.jpg"
+          >
+            <source src="assets/media/b3-tape-loop.webm" type="video/webm">
+          </video>
+          <div class="how-video-caption">
+            Fita de conciliação em tempo de execução: cada lote COTAHIST é validado contra eventos societários e séries do&nbsp;SGS.
+          </div>
+        </div>
+
+        <div class="how-plate-wrap">
+          <img
+            src="assets/media/plate-bcb-monetario.jpg"
+            width="900"
+            height="640"
+            loading="lazy"
+            alt="Representação arquitetônica e gráfica das curvas monetárias Selic e IPCA do Banco Central do Brasil"
+          >
+          <div class="how-plate-caption">
+            Curvas de juros e inflação implícita sincronizadas via API SGS do Banco Central do&nbsp;Brasil.
+          </div>
+        </div>
+
+        <div class="how-plate-wrap">
+          <img
+            src="assets/media/plate-cvm-balanco.jpg"
+            width="900"
+            height="640"
+            loading="lazy"
+            alt="Estrutura de contas contábeis padronizadas DFP e ITR da Comissão de Valores Mobiliários"
+          >
+          <div class="how-plate-caption">
+            Árvore contábil CVM: mapeamento determinístico das contas patrimoniais e de resultado sem perda de notas&nbsp;explicativas.
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 3 (from 42% axis): Call and response sequence -->
+      <div class="how-exchanges-col">
+        <div class="how-heading-block reveal-item">
+          <h2 id="heading-engenharia">Engenharia sem caixa-preta</h2>
+          <p>
+            Três etapas de transformação separam os arquivos brutos das autarquias da resposta analítica no terminal. Toda regra de negócio é expressa em SQL legível e&nbsp;reproduzível.
+          </p>
+        </div>
+
+        <!-- Exchange 1 -->
+        <div class="how-exchange reveal-item">
+          <p class="how-step-sentence">Primeiro, ajustamos a série bruta da B3 por proventos, desdobramentos e&nbsp;grupamentos.</p>
+          <div class="how-call-panel">
+            <pre><code id="sql-step-1">SELECT dt_pregao, ticker, preco_fechamento * fator_proventos AS preco_ajustado, volume_financeiro
+FROM dw.fato_cotacao_diaria
+WHERE ticker = 'WEGE3' AND tipo_mercado = '010'
+ORDER BY dt_pregao DESC LIMIT 1;</code></pre>
+            <button type="button" class="how-copy-btn" data-copy-target="sql-step-1">Copiar SQL</button>
+          </div>
+          <div data-ui class="how-response-indent">
+            <div class="ui-response-head">
+              <span><strong>Retorno B3 validado</strong> · <code class="fig">dw.fato_cotacao_diaria</code></span>
+              <span class="ui-badge-pos">▲ 0 divergências</span>
+            </div>
+            <div class="ui-response-grid">
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">Data pregão</span>
+                <code class="ui-metric-val fig">2025-12-30</code>
+              </div>
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">Preço ajustado</span>
+                <code class="ui-metric-val fig">R$ 54,20</code>
+              </div>
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">Fator acumulado</span>
+                <code class="ui-metric-val fig">1,000000</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exchange 2 -->
+        <div class="how-exchange reveal-item">
+          <p class="how-step-sentence">Depois, extraímos o NOPAT e o capital investido diretamente das contas padronizadas da&nbsp;CVM.</p>
+          <div class="how-call-panel">
+            <pre><code id="sql-step-2">SELECT cd_cvm, dt_referencia,
+       nopat_ltm / NULLIF(capital_investido_medio, 0) AS roic_auditado,
+       divida_liquida / NULLIF(ebitda_ltm, 0) AS alavancagem
+FROM dw.mart_fundamentos_cvm
+WHERE cd_cvm = '005410' AND versao_documento = 'ULTIMA_REAPRESENTACAO';</code></pre>
+            <button type="button" class="how-copy-btn" data-copy-target="sql-step-2">Copiar SQL</button>
+          </div>
+          <div data-ui class="how-response-indent">
+            <div class="ui-response-head">
+              <span><strong>Consolidação CVM ITR/DFP</strong> · <code class="fig">cd_cvm = 005410</code></span>
+              <span class="ui-badge-pos">▲ Reapresentação ativa</span>
+            </div>
+            <div class="ui-response-grid">
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">ROIC auditado</span>
+                <code class="ui-metric-val fig">34,8%</code>
+              </div>
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">Dívida Líq. / EBITDA</span>
+                <code class="ui-metric-val ui-delta-pos fig">−0,46x (Caixa)</code>
+              </div>
+              <div class="ui-metric-cell">
+                <span class="ui-metric-label">Margem líquida</span>
+                <code class="ui-metric-val fig">16,4%</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exchange 3 (Breaks out wide to column 12) -->
+        <div class="how-exchange how-exchange-wide reveal-item">
+          <p class="how-step-sentence">Por fim, confrontamos o retorno de cada setor com o custo de oportunidade da Selic no Banco&nbsp;Central.</p>
+          <div class="how-call-panel">
+            <pre><code id="sql-step-3">SELECT s.setor_b3, AVG(f.roic_auditado) AS roic_setorial,
+       m.valor_sgs AS selic_meta, AVG(f.roic_auditado) - m.valor_sgs AS spread_economico
+FROM dw.mart_fundamentos_cvm f
+JOIN dw.dim_empresa s USING (cd_cvm)
+JOIN dw.fato_serie_macro m ON m.codigo_sgs = 432 AND m.dt_ref = f.dt_referencia
+GROUP BY s.setor_b3, m.valor_sgs;</code></pre>
+            <button type="button" class="how-copy-btn" data-copy-target="sql-step-3">Copiar SQL</button>
+          </div>
+          <div data-ui class="how-response-wide">
+            <div class="ui-response-head">
+              <div>
+                <strong>Comparativo Setorial B3 vs. Meta Selic (11,25% a.a.)</strong>
+              </div>
+              <div class="ui-segmented" role="group" aria-label="Alternar visualização setorial">
+                <button type="button" class="ui-seg-btn" data-sector-mode="bullet" aria-pressed="true">ROIC vs. Alvo Selic</button>
+                <button type="button" class="ui-seg-btn" data-sector-mode="flow" aria-pressed="false">Fluxo Mensal B3</button>
+              </div>
+            </div>
+            <div id="how-sector-chart" class="ui-chart-stage"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 4 (list) : Statement, table pushed right (#indicadores)
+         ==================================================================== -->
+    <section id="indicadores" class="sec-list" aria-labelledby="heading-indicadores">
+      <div class="list-statement-head reveal-item">
+        <h2 id="heading-indicadores">Doze métricas para<br>ler cada&nbsp;balanço</h2>
+      </div>
+
+      <div class="list-left-column reveal-item">
+        <span class="list-hanging-word">Caderno de indicadores</span>
+        <p class="list-hanging-note">
+          Nenhum indicador no SharesIQ é importado pronto de terceiros. Todos os múltiplos e taxas de retorno são recalculados diariamente a partir das demonstrações contábeis originais da CVM, do arquivo de fechamento da B3 e das séries históricas do Banco&nbsp;Central.
+        </p>
+      </div>
+
+      <div class="list-table-wrap reveal-item">
+        <table class="editorial-ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimensão e Fonte</th>
+              <th scope="col">Indicador Analítico</th>
+              <th scope="col">Fórmula / Referência Oficial</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Group 1: Valuation & Preço (B3 x CVM) -->
+            <tr>
+              <td class="col-kind">Valuation · B3/CVM</td>
+              <td class="col-indicator">Preço sobre Lucro Normalizado (P/L)</td>
+              <td class="col-formula"><code class="fig">Valor Mercado / Lucro Rec. LTM</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Valuation · B3/CVM</td>
+              <td class="col-indicator">Enterprise Value sobre EBITDA</td>
+              <td class="col-formula"><code class="fig">(VM + Dív. Líq.) / EBITDA LTM</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Valuation · B3/CVM</td>
+              <td class="col-indicator">Preço sobre Valor Patrimonial (P/VP)</td>
+              <td class="col-formula"><code class="fig">Cotação / Patr. Líquido Conta 2.03</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Proventos · B3/CVM</td>
+              <td class="col-indicator">Dividend Yield Efetivo Caixa (12m)</td>
+              <td class="col-formula"><code class="fig">(Div. + JCP Líq.) / Preço B3</code></td>
+            </tr>
+
+            <!-- Group 2: Rentabilidade & Eficiência (CVM DFP/ITR) -->
+            <tr class="group-start">
+              <td class="col-kind">Eficiência · CVM</td>
+              <td class="col-indicator">Retorno sobre Capital Investido (ROIC)</td>
+              <td class="col-formula"><code class="fig">NOPAT LTM / Capital Investido</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Rentabilidade · CVM</td>
+              <td class="col-indicator">Retorno sobre Patrimônio Líquido (ROE)</td>
+              <td class="col-formula"><code class="fig">Conta 3.11 / PL Médio Ajustado</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Margem · CVM</td>
+              <td class="col-indicator">Margem EBIT e Conversão de Caixa</td>
+              <td class="col-formula"><code class="fig">Conta 3.05 / Receita Líq. 3.01</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Solvência · CVM</td>
+              <td class="col-indicator">Dívida Líquida sobre EBITDA</td>
+              <td class="col-formula"><code class="fig">(Dív. Bruta − Caixa) / EBITDA</code></td>
+            </tr>
+
+            <!-- Group 3: Macroeconomia & Risco Real (BCB SGS) -->
+            <tr class="group-start">
+              <td class="col-kind">Monetário · BCB</td>
+              <td class="col-indicator">Spread Econômico sobre Selic Meta</td>
+              <td class="col-formula"><code class="fig">ROIC CVM − Série SGS #432</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Inflação · BCB</td>
+              <td class="col-indicator">Retorno Real Deflacionado pelo IPCA</td>
+              <td class="col-formula"><code class="fig">(1 + Ret. B3) / (1 + SGS #433) − 1</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Câmbio · BCB</td>
+              <td class="col-indicator">Sensibilidade Cambial PTAX Venda</td>
+              <td class="col-formula"><code class="fig">Beta Receita Export. × SGS #1</code></td>
+            </tr>
+            <tr>
+              <td class="col-kind">Atividade · BCB</td>
+              <td class="col-indicator">Elasticidade Cíclica ao IBC-Br</td>
+              <td class="col-formula"><code class="fig">Δ Receita Real vs. SGS #24363</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 5 (cta) : Three photographs, then a field (#acesso)
+         ==================================================================== -->
+    <section id="acesso" class="sec-cta" aria-label="Acesso à plataforma e documentação técnica">
+      <img
+        class="cta-strip-photo"
+        src="assets/media/strip-b3.jpg"
+        width="800"
+        height="600"
+        loading="lazy"
+        alt="Painel arquitetônico e livro de ofertas da B3 em São Paulo"
+      >
+      <img
+        class="cta-strip-photo"
+        src="assets/media/strip-cvm.jpg"
+        width="800"
+        height="600"
+        loading="lazy"
+        alt="Demonstrações financeiras padronizadas e arquivos regulatórios da CVM"
+      >
+      <img
+        class="cta-strip-photo"
+        src="assets/media/strip-bcb.jpg"
+        width="800"
+        height="600"
+        loading="lazy"
+        alt="Séries temporais macroeconômicas e curvas de juros do Banco Central do Brasil"
+      >
+
+      <div class="cta-field-band">
+        <div class="cta-statement-col reveal-item">
+          <p class="cta-closing-statement">
+            Recuse múltiplos opacos: <a href="#decompositor-terminal">abra o decompositor&nbsp;auditado</a> sobre a base oficial B3, CVM e&nbsp;BCB.
+          </p>
+          <div class="cta-sublines">
+            <p>Acesso imediato às séries históricas desde 2010, dicionário de contas CVM e códigos SGS&nbsp;integrados.</p>
+            <p>Mesa de engenharia e dados abertos disponível para gestoras, clubes e pesquisadores em São&nbsp;Paulo.</p>
+          </div>
+        </div>
+
+        <img
+          class="cta-seal-portrait"
+          src="assets/media/plate-editorial-seal.jpg"
+          width="480"
+          height="600"
+          loading="lazy"
+          alt="Selo editorial da diretoria de pesquisa e engenharia de dados do SharesIQ"
+        >
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       SECTION 6 (footer) : Contact as the headline (#contato)
+       ====================================================================== -->
+  <footer id="contato" class="sec-footer">
+    <div class="footer-top-notes">
+      <span class="footer-wordmark-small">SHARESIQ.</span>
+      <span>Av. Brigadeiro Faria Lima, 3477 · Itaim Bibi, São&nbsp;Paulo</span>
+      <span>Sincronização diária às <code class="fig">19:30 BRT</code> após fechamento B3 e atualização&nbsp;SGS</span>
+    </div>
+
+    <a href="#hero" class="footer-top-back">Voltar ao topo ↑</a>
+
+    <div class="footer-display-wrap">
+      <a href="mailto:terminal@sharesiq.com.br" class="footer-display-link">
+        terminal<br>@sharesiq.com.br
+      </a>
+    </div>
+
+    <div class="footer-meta-left">
+      <a href="#triade">Arquitetura DW</a>
+      <a href="#conciliacao">Decompositor</a>
+      <a href="#engenharia">Pipeline SQL</a>
+      <a href="#indicadores">Caderno de Indicadores</a>
+    </div>
+
+    <div class="footer-meta-center">
+      Dados públicos oficiais: B3 S.A., CVM Dados Abertos e Banco Central do&nbsp;Brasil
+    </div>
+
+    <div class="footer-meta-right">
+      São Paulo, Brasil · Edição Anual <code class="fig">2026</code>
+    </div>
+  </footer>
+
+  <script src="assets/charts.js"></script>
+  <script src="assets/main.js"></script>
+</body>
+</html>

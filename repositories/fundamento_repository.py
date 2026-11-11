@@ -65,6 +65,16 @@ def criar_fundamento(
                     %s, %s, %s, %s, %s, %s,
                     %s, %s, %s, %s, %s
                 )
+                ON CONFLICT (empresa_id, data_referencia) DO UPDATE SET
+                    receita = COALESCE(EXCLUDED.receita, public.fundamentos.receita),
+                    lucro_liquido = COALESCE(EXCLUDED.lucro_liquido, public.fundamentos.lucro_liquido),
+                    ebit = COALESCE(EXCLUDED.ebit, public.fundamentos.ebit),
+                    ebitda = COALESCE(EXCLUDED.ebitda, public.fundamentos.ebitda),
+                    ativo_total = COALESCE(EXCLUDED.ativo_total, public.fundamentos.ativo_total),
+                    passivo_total = COALESCE(EXCLUDED.passivo_total, public.fundamentos.passivo_total),
+                    patrimonio_liquido = COALESCE(EXCLUDED.patrimonio_liquido, public.fundamentos.patrimonio_liquido),
+                    divida_bruta = COALESCE(EXCLUDED.divida_bruta, public.fundamentos.divida_bruta),
+                    caixa = COALESCE(EXCLUDED.caixa, public.fundamentos.caixa)
                 RETURNING id
             """, (
                 empresa_id,
@@ -117,6 +127,37 @@ def listar_fundamentos_por_empresa(empresa_id):
                 WHERE empresa_id = %s
                 ORDER BY data_referencia DESC
             """, (empresa_id,))
+
+            return cursor.fetchall()
+
+    finally:
+        conexao.close()
+
+
+def listar_fundamentos_por_ticker(ticker):
+    conexao = conectar()
+
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    f.id,
+                    f.empresa_id,
+                    f.data_referencia,
+                    f.receita,
+                    f.lucro_liquido,
+                    f.ebit,
+                    f.ebitda,
+                    f.ativo_total,
+                    f.passivo_total,
+                    f.patrimonio_liquido,
+                    f.divida_bruta,
+                    f.caixa
+                FROM public.fundamentos f
+                JOIN public.ativos a ON a.empresa_id = f.empresa_id
+                WHERE UPPER(a.ticker) = UPPER(%s)
+                ORDER BY f.data_referencia DESC
+            """, (ticker.strip(),))
 
             return cursor.fetchall()
 

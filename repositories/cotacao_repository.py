@@ -180,3 +180,64 @@ def inserir_cotacoes_em_lote(registros_tuplas):
 
     finally:
         conexao.close()
+
+
+def listar_cotacoes_filtradas(
+    ativo_id=None,
+    ticker=None,
+    data_inicio=None,
+    data_fim=None,
+    limite=252
+):
+    """Lista cotações de public.cotacoes com filtros opcionais de ativo, ticker,
+    intervalo de datas e limite de registros."""
+    conexao = conectar()
+
+    try:
+        condicoes = []
+        parametros = []
+
+        if ativo_id is not None:
+            condicoes.append("c.ativo_id = %s")
+            parametros.append(ativo_id)
+
+        if ticker:
+            condicoes.append("UPPER(a.ticker) = UPPER(%s)")
+            parametros.append(ticker.strip())
+
+        if data_inicio:
+            condicoes.append("c.data >= %s")
+            parametros.append(data_inicio)
+
+        if data_fim:
+            condicoes.append("c.data <= %s")
+            parametros.append(data_fim)
+
+        where_sql = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
+        limite_int = max(1, min(int(limite or 252), 5000))
+        parametros.append(limite_int)
+
+        with conexao.cursor() as cursor:
+            cursor.execute(f"""
+                SELECT
+                    c.id,
+                    c.ativo_id,
+                    a.ticker,
+                    c.data,
+                    c.abertura,
+                    c.maxima,
+                    c.minima,
+                    c.fechamento,
+                    c.volume,
+                    c.quantidade_negocios
+                FROM public.cotacoes c
+                JOIN public.ativos a ON a.id = c.ativo_id
+                {where_sql}
+                ORDER BY c.data DESC, a.ticker ASC
+                LIMIT %s
+            """, tuple(parametros))
+
+            return cursor.fetchall()
+
+    finally:
+        conexao.close()
