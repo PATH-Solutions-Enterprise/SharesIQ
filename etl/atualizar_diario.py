@@ -28,26 +28,20 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Iterable
 
-import requests
-
+from etl.coletar_bcb import (
+    SERIES_SGS_BCB,
+    coletar_series_bcb,
+    persistir_series_bcb_em_lote,
+)
 from etl.coletar_cotahist import baixar_ano, baixar_dia, nome_arquivo
 from etl.parser_cotahist import RegistroCotacao, filtrar_mercado_vista, ler_arquivo_zip
 from repositories.ativo_repository import listar_ativos, obter_ou_criar_ativo
 from repositories.cotacao_repository import inserir_cotacoes_em_lote, obter_ultima_data_cotacao
 from repositories.dw_repository import sincronizar_dw_incremental
 from repositories.empresa_repository import listar_empresas, obter_ou_criar_empresa_por_nome
-from repositories.indicador_macro_repository import criar_indicador_macro, obter_ultima_data_macro
+from repositories.indicador_macro_repository import obter_ultima_data_macro
 
 TAMANHO_LOTE = 2000
-
-SERIES_SGS_BCB = {
-    "selic": 432,
-    "ipca": 433,
-    "dolar": 1,
-    "ibc_br": 24363,
-    "credito_total": 20539,
-    "inadimplencia": 21082,
-}
 
 
 def _dias_uteis_entre(inicio: datetime.date, fim: datetime.date) -> list[datetime.date]:
@@ -191,58 +185,22 @@ def atualizar_b3_incremental(
     return total_inseridos, data_corte
 
 
-def atualizar_bcb_incremental(dias_retroativos_padrao: int = 30) -> int:
-    """Consulta a API SGS do Banco Central para atualizar indicadores_macro."""
+def atualizar_bcb_incremental(dias_retroativos_padrao: int = 365 * 5) -> int:
+    """Consulta a API SGS do Banco Central e persiste em lote em public.indicadores_macro."""
     hoje = datetime.date.today()
     ultima_data = obter_ultima_data_macro()
-    data_inicial = ultima_data or (hoje - datetime.timedelta(days=dias_retroativos_padrao))
+    if ultima_data is not None:
+        # Recua 45 dias para capturar divulgações mensais defasadas (IPCA, IBC-Br, Crédito)
+        data_inicial = ultima_data - datetime.timedelta(days=45)
+    else:
+        data_inicial = hoje - datetime.timedelta(days=dias_retroativos_padrao)
 
     if data_inicial > hoje:
         return 0
 
-    str_ini = data_inicial.strftime("%d/%m/%Y")
-    str_fim = hoje.strftime("%d/%m/%Y")
-    print(f"[BCB] Consultando séries SGS de {str_ini} até {str_fim}...")
-
-    por_data: dict[datetime.date, dict[str, Decimal]] = defaultdict(dict)
-
-    for nome_campo, codigo_sgs in SERIES_SGS_BCB.items():
-        url = (
-            f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo_sgs}/dados"
-            f"?formato=json&dataInicial={str_ini}&dataFinal={str_fim}"
-        )
-        try:
-            resp = requests.get(url, timeout=30, headers={"Accept": "application/json"})
-            if resp.status_code != 200:
-                continue
-            dados = resp.json()
-            if not isinstance(dados, list):
-                continue
-            for item in dados:
-                data_str = item.get("data")
-                valor_str = item.get("valor")
-                if not data_str or valor_str in (None, ""):
-                    continue
-                dt = datetime.datetime.strptime(data_str, "%d/%m/%Y").date()
-                por_data[dt][nome_campo] = Decimal(str(valor_str).replace(",", "."))
-        except Exception as erro:
-            print(f"[BCB] Aviso: falha ao consultar série {nome_campo} ({codigo_sgs}): {erro}")
-
-    gravados = 0
-    for dt in sorted(por_data.keys()):
-        valores = por_data[dt]
-        criar_indicador_macro(
-            data=dt,
-            selic=valores.get("selic"),
-            ipca=valores.get("ipca"),
-            dolar=valores.get("dolar"),
-            ibc_br=valores.get("ibc_br"),
-            credito_total=valores.get("credito_total"),
-            inadimplencia=valores.get("inadimplencia"),
-        )
-        gravados += 1
-
-    print(f"[BCB] {gravados} data(s) macroeconômica(s) gravada(s)/atualizada(s).")
+    por_data, _ = coletar_series_bcb(data_inicial=data_inicial, data_final=hoje)
+    gravados = persistir_series_bcb_em_lote(por_data)
+    print(f"[BCB] {gravados} data(s) macroeconômica(s) gravada(s)/atualizada(s) em lote.")
     return gravados
 
 

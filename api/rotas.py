@@ -141,6 +141,12 @@ def gerar_especificacao_openapi():
             "/api/macro/atual": {
                 "get": {"summary": "Retorna o registro macroeconômico mais recente (Selic, IPCA, Dólar, IBC-Br, Crédito, Inadimplência)"}
             },
+            "/api/macro/resumo": {
+                "get": {"summary": "Estatísticas de cobertura e preenchimento da base macroeconômica (public.indicadores_macro)"}
+            },
+            "/api/macro/sincronizar-bcb": {
+                "post": {"summary": "Consulta a API SGS do Banco Central e integraliza public.indicadores_macro e dw.fact_macro"}
+            },
             "/api/dw/resumo": {
                 "get": {"summary": "Resumo executivo e volumetria do Data Warehouse (schema dw)"}
             },
@@ -225,9 +231,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
                 },
             }
 
-        # ------------------------------------------------------------
-        # 2. CAMADA OPERACIONAL: EMPRESAS (public.empresas)
-        # ------------------------------------------------------------
+        
+        # EMPRESAS (public.empresas)
+        
         if sub_partes[0] == "empresas":
             if len(sub_partes) == 1:
                 if metodo == "GET":
@@ -290,9 +296,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
                 ]
                 return 200, {"empresa": empresa_dict, "total": len(fundamentos), "dados": fundamentos}
 
-        # ------------------------------------------------------------
-        # 3. CAMADA OPERACIONAL: ATIVOS (public.ativos)
-        # ------------------------------------------------------------
+        
+        # ATIVOS (public.ativos)
+        
         if sub_partes[0] == "ativos":
             if len(sub_partes) == 1:
                 if metodo == "GET":
@@ -389,9 +395,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
                     "dados": dividendos,
                 }
 
-        # ------------------------------------------------------------
-        # 4. CAMADA OPERACIONAL: COTAÇÕES (public.cotacoes)
-        # ------------------------------------------------------------
+        
+        # COTAÇÕES (public.cotacoes)
+       
         if sub_partes == ["cotacoes"]:
             if metodo == "GET":
                 linhas = cotacao_repository.listar_cotacoes_filtradas(
@@ -423,9 +429,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
 
             raise ErroRequisicaoAPI("Método não permitido.", 405)
 
-        # ------------------------------------------------------------
-        # 5. CAMADA OPERACIONAL: FUNDAMENTOS (public.fundamentos)
-        # ------------------------------------------------------------
+        
+        # FUNDAMENTOS (public.fundamentos)
+        
         if sub_partes == ["fundamentos"]:
             if metodo == "GET":
                 ticker = _param(query, "ticker")
@@ -461,9 +467,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
 
             raise ErroRequisicaoAPI("Método não permitido.", 405)
 
-        # ------------------------------------------------------------
-        # 6. CAMADA OPERACIONAL: DIVIDENDOS (public.dividendos)
-        # ------------------------------------------------------------
+        
+        # DIVIDENDOS (public.dividendos)
+        
         if sub_partes == ["dividendos"]:
             if metodo == "GET":
                 ticker = _param(query, "ticker")
@@ -493,9 +499,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
 
             raise ErroRequisicaoAPI("Método não permitido.", 405)
 
-        # ------------------------------------------------------------
-        # 7. CAMADA OPERACIONAL: INDICADORES MACRO (public.indicadores_macro)
-        # ------------------------------------------------------------
+        
+        # INDICADORES MACRO (public.indicadores_macro)
+        
         if sub_partes[0] == "macro":
             if len(sub_partes) == 1:
                 if metodo == "GET":
@@ -525,6 +531,30 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
 
                 raise ErroRequisicaoAPI("Método não permitido.", 405)
 
+            if len(sub_partes) == 2 and sub_partes[1] == "sincronizar-bcb":
+                if metodo != "POST":
+                    raise ErroRequisicaoAPI("Use POST para disparar a sincronização com o BCB.", 405)
+                from datetime import date as dt_cls
+                from etl.coletar_bcb import integralizar_base_bcb
+
+                corpo = corpo_json if isinstance(corpo_json, dict) else {}
+                dt_ini = dt_cls.fromisoformat(corpo["data_inicio"]) if corpo.get("data_inicio") else None
+                dt_fim = dt_cls.fromisoformat(corpo["data_final"]) if corpo.get("data_final") else None
+                anos = int(corpo.get("anos_historico", 5))
+                incremental = bool(corpo.get("modo_incremental", False))
+
+                resultado = integralizar_base_bcb(
+                    data_inicial=dt_ini,
+                    data_final=dt_fim,
+                    anos_historico=anos,
+                    modo_incremental=incremental,
+                    sincronizar_dw=True,
+                )
+                return 200, {
+                    "mensagem": "Base macroeconômica integralizada via API SGS do Banco Central.",
+                    "dados": resultado,
+                }
+
             if len(sub_partes) == 2 and metodo == "GET":
                 alvo = sub_partes[1]
                 if alvo == "atual":
@@ -532,6 +562,9 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
                     if not tupla:
                         return 200, {"dados": None}
                     return 200, {"dados": serializar_indicador_macro(tupla)}
+
+                if alvo == "resumo":
+                    return 200, {"dados": indicador_macro_repository.obter_resumo_indicadores_macro()}
 
                 tupla = indicador_macro_repository.buscar_indicador_macro_por_data(alvo)
                 if not tupla:

@@ -290,6 +290,28 @@ class TesteRestAPISharesIQ(unittest.TestCase):
         self.assertEqual(status_404, 404)
         self.assertEqual(payload_404["status"], 404)
 
+    def test_divisao_janelas_bcb_sgs(self):
+        from etl.coletar_bcb import _dividir_intervalo_datas
+
+        janelas = _dividir_intervalo_datas(date(2015, 1, 1), date(2025, 12, 31), max_dias=1800)
+        self.assertEqual(len(janelas), 3)
+        self.assertEqual(janelas[0][0], date(2015, 1, 1))
+        self.assertEqual(janelas[-1][1], date(2025, 12, 31))
+
+    @patch("etl.coletar_bcb.integralizar_base_bcb")
+    def test_rota_sincronizar_bcb(self, mock_integr):
+        mock_integr.return_value = {
+            "datas_processadas_lote": 1250,
+            "observacoes_coletadas_api": {"selic": 1250, "dolar": 1250, "ipca": 60},
+        }
+        status, payload = processar_requisicao_api(
+            "POST",
+            "/api/macro/sincronizar-bcb",
+            corpo_json={"anos_historico": 5},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["dados"]["datas_processadas_lote"], 1250)
+
 
 if __name__ == "__main__":
     unittest.main()

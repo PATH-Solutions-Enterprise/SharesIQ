@@ -1,35 +1,21 @@
-from repositories.empresa_repository import criar_empresa
-from repositories.ativo_repository import criar_ativo
-from repositories.cotacao_repository import criar_cotacao
+import json
+
+from etl.coletar_bcb import integralizar_base_bcb
 
 
 def main():
-    empresa_id = criar_empresa(
-        nome="Empresa Teste",
-        setor="Tecnologia"
+    print("=" * 68)
+    print("SharesIQ — Integralização da Base Macroeconômica (API SGS / BCB)")
+    print("=" * 68)
+
+    resultado = integralizar_base_bcb(
+        anos_historico=10,
+        modo_incremental=False,
+        sincronizar_dw=True,
     )
 
-    print(f"Empresa criada: {empresa_id}")
-
-    ativo_id = criar_ativo(
-        empresa_id=empresa_id,
-        ticker="TEST3"
-    )
-
-    print(f"Ativo criado: {ativo_id}")
-
-    cotacao_id = criar_cotacao(
-        ativo_id=ativo_id,
-        data="2026-09-18",
-        abertura=10.00,
-        maxima=10.50,
-        minima=9.80,
-        fechamento=10.30,
-        volume=1500000,
-        quantidade_negocios=25000
-    )
-
-    print(f"Cotação criada: {cotacao_id}")
+    print("\n=== Resumo das Bases Integralizadas (public + dw) ===")
+    print(json.dumps(resultado, default=str, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from database.conexao import conectar
 
 
@@ -16,6 +18,30 @@ def schema_dw_existe():
                 )
             """)
             return cursor.fetchone()[0]
+    finally:
+        conexao.close()
+
+
+def garantir_schema_dw():
+    """Cria o schema dimensional dw (dimensões e tabelas fato) a partir de dw/schema_dw.sql
+    caso ainda não exista no banco PostgreSQL."""
+    if schema_dw_existe():
+        return True
+
+    caminho_sql = Path(__file__).resolve().parent.parent / "dw" / "schema_dw.sql"
+    if not caminho_sql.exists():
+        return False
+
+    script_sql = caminho_sql.read_text(encoding="utf-8")
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute(script_sql)
+        conexao.commit()
+        return True
+    except Exception:
+        conexao.rollback()
+        raise
     finally:
         conexao.close()
 
