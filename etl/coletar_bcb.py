@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+import csv
 import datetime
 from decimal import Decimal, InvalidOperation
 import json
@@ -265,6 +266,79 @@ def persistir_series_bcb_em_lote(por_data: dict[datetime.date, dict[str, Decimal
     return total_gravados
 
 
+COLUNAS_CSV_BCB = [
+    "data",
+    "selic",
+    "ipca",
+    "dolar",
+    "ibc_br",
+    "credito_total",
+    "inadimplencia",
+]
+
+
+def salvar_csv_processado_bcb(
+    por_data: dict[datetime.date, dict[str, Decimal]],
+    pasta_saida: Path = Path("./data/processed"),
+    nome_arquivo: str = "indicadores_macro_bcb.csv",
+) -> Path | None:
+    """Salva o dicionário consolidado por data em um arquivo CSV tratado em data/processed/."""
+    if not por_data:
+        return None
+
+    pasta_saida.mkdir(parents=True, exist_ok=True)
+    caminho_csv = pasta_saida / nome_arquivo
+    tmp_csv = caminho_csv.with_suffix(".csv.part")
+
+    datas_ordenadas = sorted(por_data.keys())
+    with open(tmp_csv, mode="w", encoding="utf-8-sig", newline="") as f:
+        escritor = csv.writer(f, delimiter=";", lineterminator="\r\n")
+        escritor.writerow(COLUNAS_CSV_BCB)
+        for dt in datas_ordenadas:
+            valores = por_data[dt]
+            escritor.writerow([
+                dt.isoformat(),
+                valores.get("selic", ""),
+                valores.get("ipca", ""),
+                valores.get("dolar", ""),
+                valores.get("ibc_br", ""),
+                valores.get("credito_total", ""),
+                valores.get("inadimplencia", ""),
+            ])
+
+    tmp_csv.replace(caminho_csv)
+    tamanho_kb = caminho_csv.stat().st_size / 1024
+    print(
+        f"[BCB -> PROCESSED] {caminho_csv}: {len(datas_ordenadas)} linhas salvas ({tamanho_kb:.1f} KB)"
+    )
+    return caminho_csv
+
+
+def processar_arquivo_raw_bcb(
+    caminho_raw: Path = Path("./data/raw/bcb_sgs_series.json"),
+    pasta_saida: Path = Path("./data/processed"),
+) -> Path | None:
+    """Lê o arquivo bruto data/raw/bcb_sgs_series.json, unifica as 6 séries por data
+    e gera o arquivo tratado data/processed/indicadores_macro_bcb.csv."""
+    if not caminho_raw.exists():
+        raise FileNotFoundError(f"Arquivo bruto não encontrado: {caminho_raw}")
+
+    conteudo = json.loads(caminho_raw.read_text(encoding="utf-8"))
+    series_dict = conteudo.get("series", {})
+    por_data: dict[datetime.date, dict[str, Decimal]] = defaultdict(dict)
+
+    for nome_campo in SERIES_SGS_BCB:
+        for item in series_dict.get(nome_campo, []):
+            data_str = item.get("data")
+            valor_str = item.get("valor")
+            if not data_str or valor_str in (None, "", "-"):
+                continue
+            dt = datetime.date.fromisoformat(data_str)
+            por_data[dt][nome_campo] = Decimal(str(valor_str))
+
+    return salvar_csv_processado_bcb(por_data, pasta_saida=pasta_saida)
+
+
 def integralizar_base_bcb(
     data_inicial: datetime.date | None = None,
     data_final: datetime.date | None = None,
@@ -272,6 +346,7 @@ def integralizar_base_bcb(
     modo_incremental: bool = False,
     sincronizar_dw: bool = True,
     destino_raw: Path | None = Path("./data/raw"),
+    destino_processed: Path | None = Path("./data/processed"),
 ) -> dict[str, object]:
     """Executa o fluxo completo de integralização dos dados do BCB nas camadas
     operacional (public.indicadores_macro) e analítica (dw.fact_macro & dw.dim_data)."""
@@ -292,6 +367,10 @@ def integralizar_base_bcb(
         data_final=fim,
         destino_raw=destino_raw,
     )
+
+    caminho_csv = None
+    if destino_processed is not None and por_data:
+        caminho_csv = salvar_csv_processado_bcb(por_data, pasta_saida=destino_processed)
 
     datas_gravadas = persistir_series_bcb_em_lote(por_data)
     print(f"[BCB -> PUBLIC] {datas_gravadas} datas integralizadas em public.indicadores_macro.")
