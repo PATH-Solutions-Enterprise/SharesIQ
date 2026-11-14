@@ -317,9 +317,12 @@ def salvar_csv_processado_bcb(
 def processar_arquivo_raw_bcb(
     caminho_raw: Path = Path("./data/raw/bcb_sgs_series.json"),
     pasta_saida: Path = Path("./data/processed"),
+    carregar_banco: bool = False,
+    sincronizar_dw: bool = True,
 ) -> Path | None:
-    """Lê o arquivo bruto data/raw/bcb_sgs_series.json, unifica as 6 séries por data
-    e gera o arquivo tratado data/processed/indicadores_macro_bcb.csv."""
+    """Lê o arquivo bruto data/raw/bcb_sgs_series.json, unifica as 6 séries por data,
+    gera o arquivo tratado data/processed/indicadores_macro_bcb.csv e, opcionalmente,
+    persiste os registros nas tabelas SQL (public.indicadores_macro e dw.fact_macro)."""
     if not caminho_raw.exists():
         raise FileNotFoundError(f"Arquivo bruto não encontrado: {caminho_raw}")
 
@@ -336,7 +339,22 @@ def processar_arquivo_raw_bcb(
             dt = datetime.date.fromisoformat(data_str)
             por_data[dt][nome_campo] = Decimal(str(valor_str))
 
-    return salvar_csv_processado_bcb(por_data, pasta_saida=pasta_saida)
+    caminho_csv = salvar_csv_processado_bcb(por_data, pasta_saida=pasta_saida)
+
+    if carregar_banco and por_data:
+        datas_gravadas = persistir_series_bcb_em_lote(por_data)
+        print(f"[BCB -> PUBLIC] {datas_gravadas} datas carregadas em public.indicadores_macro.")
+        if sincronizar_dw:
+            garantir_schema_dw()
+            dt_min = min(por_data.keys())
+            sincronizar_dw_incremental(data_minima=dt_min)
+            resumo_dw = obter_resumo_dw()
+            print(
+                f"[BCB -> DW] Sincronização concluída: {resumo_dw['total_fatos_macro']} registros "
+                f"em dw.fact_macro e {resumo_dw['total_datas']} datas em dw.dim_data."
+            )
+
+    return caminho_csv
 
 
 def integralizar_base_bcb(
