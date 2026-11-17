@@ -312,6 +312,61 @@ class TesteRestAPISharesIQ(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["dados"]["datas_processadas_lote"], 1250)
 
+    def test_parser_cvm_dfp_zip_em_memoria(self):
+        import tempfile
+        from pathlib import Path
+        import zipfile
+        from etl.parser_cvm import ler_arquivo_dfp_zip
+
+        cabecalho = "CNPJ_CIA;DT_REFER;DENOM_CIA;CD_CVM;ESCALA_MOEDA;ORDEM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA\n"
+        dre_csv = (
+            cabecalho
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;PENÚLTIMO;3.01;Receita;30000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;3.01;Receita;38000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;3.05;EBIT;8500000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;3.11;Lucro Líquido;6000000\n"
+        )
+        bpa_csv = (
+            cabecalho
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;1;Ativo Total;34000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;1.01.01;Caixa;4000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;1.01.02;Aplicações;2500000\n"
+        )
+        bpp_csv = (
+            cabecalho
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;2.01;Passivo Circ;10000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;2.02;Passivo Não Circ;4000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;2.03;Patrimônio Líquido;20000000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;2.01.04;Empréstimos CP;1200000\n"
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;2.02.01;Empréstimos LP;1800000\n"
+        )
+        dfc_csv = (
+            cabecalho
+            + "84.429.695/0001-11;2024-12-31;WEG S.A.;005410;MIL;ÚLTIMO;6.01.01.02;Depreciação e Amortização;900000\n"
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            zip_path = Path(tmpdir) / "dfp_cia_aberta_2024.zip"
+            with zipfile.ZipFile(zip_path, "w") as zf:
+                zf.writestr("dfp_cia_aberta_DRE_con_2024.csv", dre_csv.encode("latin-1"))
+                zf.writestr("dfp_cia_aberta_BPA_con_2024.csv", bpa_csv.encode("latin-1"))
+                zf.writestr("dfp_cia_aberta_BPP_con_2024.csv", bpp_csv.encode("latin-1"))
+                zf.writestr("dfp_cia_aberta_DFC_MI_con_2024.csv", dfc_csv.encode("latin-1"))
+
+            registros = list(ler_arquivo_dfp_zip(zip_path))
+            self.assertEqual(len(registros), 1)
+            reg = registros[0]
+            self.assertEqual(reg.cnpj, "84.429.695/0001-11")
+            self.assertEqual(reg.receita, Decimal("38000000000.00"))
+            self.assertEqual(reg.ebit, Decimal("8500000000.00"))
+            self.assertEqual(reg.ebitda, Decimal("9400000000.00"))
+            self.assertEqual(reg.lucro_liquido, Decimal("6000000000.00"))
+            self.assertEqual(reg.ativo_total, Decimal("34000000000.00"))
+            self.assertEqual(reg.passivo_total, Decimal("14000000000.00"))
+            self.assertEqual(reg.patrimonio_liquido, Decimal("20000000000.00"))
+            self.assertEqual(reg.divida_bruta, Decimal("3000000000.00"))
+            self.assertEqual(reg.caixa, Decimal("6500000000.00"))
+
 
 if __name__ == "__main__":
     unittest.main()

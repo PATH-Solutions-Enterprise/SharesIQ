@@ -163,3 +163,78 @@ def listar_fundamentos_por_ticker(ticker):
 
     finally:
         conexao.close()
+
+
+def inserir_fundamentos_em_lote(registros_tuplas):
+    """Insere ou atualiza em lote (via ON CONFLICT (empresa_id, data_referencia))
+    uma lista de tuplas:
+    (empresa_id, data_referencia, receita, lucro_liquido, ebit, ebitda,
+     ativo_total, passivo_total, patrimonio_liquido, divida_bruta, caixa).
+    Retorna a quantidade de linhas processadas."""
+    if not registros_tuplas:
+        return 0
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.executemany("""
+                INSERT INTO public.fundamentos (
+                    empresa_id,
+                    data_referencia,
+                    receita,
+                    lucro_liquido,
+                    ebit,
+                    ebitda,
+                    ativo_total,
+                    passivo_total,
+                    patrimonio_liquido,
+                    divida_bruta,
+                    caixa
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s
+                )
+                ON CONFLICT (empresa_id, data_referencia) DO UPDATE SET
+                    receita = COALESCE(EXCLUDED.receita, public.fundamentos.receita),
+                    lucro_liquido = COALESCE(EXCLUDED.lucro_liquido, public.fundamentos.lucro_liquido),
+                    ebit = COALESCE(EXCLUDED.ebit, public.fundamentos.ebit),
+                    ebitda = COALESCE(EXCLUDED.ebitda, public.fundamentos.ebitda),
+                    ativo_total = COALESCE(EXCLUDED.ativo_total, public.fundamentos.ativo_total),
+                    passivo_total = COALESCE(EXCLUDED.passivo_total, public.fundamentos.passivo_total),
+                    patrimonio_liquido = COALESCE(EXCLUDED.patrimonio_liquido, public.fundamentos.patrimonio_liquido),
+                    divida_bruta = COALESCE(EXCLUDED.divida_bruta, public.fundamentos.divida_bruta),
+                    caixa = COALESCE(EXCLUDED.caixa, public.fundamentos.caixa)
+            """, registros_tuplas)
+        conexao.commit()
+        return len(registros_tuplas)
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
+
+
+def obter_resumo_fundamentos():
+    """Retorna estatísticas de preenchimento da tabela public.fundamentos."""
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    COUNT(*) AS total_registros,
+                    COUNT(DISTINCT empresa_id) AS total_empresas,
+                    MIN(data_referencia) AS data_inicial,
+                    MAX(data_referencia) AS data_final
+                FROM public.fundamentos
+            """)
+            linha = cursor.fetchone()
+            return {
+                "total_registros": linha[0] or 0,
+                "total_empresas_com_fundamentos": linha[1] or 0,
+                "data_inicial": linha[2],
+                "data_final": linha[3],
+            }
+    finally:
+        conexao.close()
+

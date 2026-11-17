@@ -140,3 +140,53 @@ def buscar_empresa_por_id(empresa_id):
     finally:
         conexao.close()
 
+
+def inserir_empresas_cvm_em_lote(registros_tuplas):
+    """Insere ou atualiza em lote empresas pelo CNPJ:
+    tuplas no formato (nome, cnpj, setor, subsetor, segmento).
+    Retorna a quantidade de empresas processadas."""
+    if not registros_tuplas:
+        return 0
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.executemany("""
+                INSERT INTO public.empresas (
+                    nome,
+                    cnpj,
+                    setor,
+                    subsetor,
+                    segmento
+                )
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (cnpj) DO UPDATE SET
+                    nome = EXCLUDED.nome,
+                    setor = COALESCE(EXCLUDED.setor, public.empresas.setor),
+                    subsetor = COALESCE(EXCLUDED.subsetor, public.empresas.subsetor),
+                    segmento = COALESCE(EXCLUDED.segmento, public.empresas.segmento)
+            """, registros_tuplas)
+        conexao.commit()
+        return len(registros_tuplas)
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
+
+
+def obter_mapa_empresas_por_cnpj():
+    """Retorna um dicionário {cnpj: id} de todas as empresas com CNPJ cadastrado."""
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT cnpj, id
+                FROM public.empresas
+                WHERE cnpj IS NOT NULL
+            """)
+            return {linha[0].strip(): linha[1] for linha in cursor.fetchall() if linha[0]}
+    finally:
+        conexao.close()
+
+
