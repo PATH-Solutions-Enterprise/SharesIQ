@@ -198,3 +198,49 @@ def buscar_ativo_por_id(ativo_id):
     finally:
         conexao.close()
 
+
+def inserir_ativos_em_lote(registros_tuplas):
+    """Insere ou atualiza em lote ativos pelo ticker:
+    tuplas no formato (empresa_id, ticker, isin, tipo, mercado).
+    Atualiza empresa_id e isin caso o ticker já exista."""
+    if not registros_tuplas:
+        return 0
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.executemany("""
+                INSERT INTO public.ativos (
+                    empresa_id,
+                    ticker,
+                    isin,
+                    tipo,
+                    mercado
+                )
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (ticker) DO UPDATE SET
+                    empresa_id = EXCLUDED.empresa_id,
+                    isin = COALESCE(EXCLUDED.isin, public.ativos.isin),
+                    tipo = EXCLUDED.tipo,
+                    mercado = EXCLUDED.mercado
+            """, registros_tuplas)
+        conexao.commit()
+        return len(registros_tuplas)
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
+
+
+def obter_mapa_ativos_por_ticker():
+    """Retorna um dicionário {ticker_upper: id} de todos os ativos cadastrados."""
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("SELECT UPPER(ticker), id FROM public.ativos")
+            return {linha[0].strip(): linha[1] for linha in cursor.fetchall() if linha[0]}
+    finally:
+        conexao.close()
+
+

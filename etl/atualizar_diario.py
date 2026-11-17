@@ -28,6 +28,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Iterable
 
+from etl.conciliador_b3_cvm import ConciliadorB3CVM
 from etl.coletar_bcb import (
     SERIES_SGS_BCB,
     coletar_series_bcb,
@@ -76,6 +77,7 @@ def _processar_registros_b3(
 ) -> int:
     lote: list[tuple] = []
     total_inseridos = 0
+    conciliador: ConciliadorB3CVM | None = None
 
     for reg in registros:
         if reg.data_pregao <= data_corte:
@@ -85,13 +87,16 @@ def _processar_registros_b3(
         nome_emp = (reg.nome_resumido_empresa or reg.ticker[:4]).strip().upper()
         ticker = reg.ticker.strip().upper()
 
-        empresa_id = mapa_empresas.get(nome_emp)
-        if empresa_id is None:
-            empresa_id = obter_ou_criar_empresa_por_nome(nome=nome_emp)
-            mapa_empresas[nome_emp] = empresa_id
-
         ativo_id = mapa_ativos.get(ticker)
         if ativo_id is None:
+            if conciliador is None:
+                conciliador = ConciliadorB3CVM()
+            empresa_id, _ = conciliador.resolver_empresa_id(
+                ticker=ticker,
+                nome_resumido_b3=nome_emp,
+                criar_se_nao_encontrar=True,
+            )
+            mapa_empresas[nome_emp] = empresa_id
             tipo_ativo = "FII" if reg.codigo_bdi == "12" else "ACAO"
             ativo_id = obter_ou_criar_ativo(
                 empresa_id=empresa_id,

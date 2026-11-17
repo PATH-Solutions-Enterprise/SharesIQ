@@ -140,7 +140,8 @@ def obter_ultima_data_cotacao(ativo_id=None):
 
 
 def inserir_cotacoes_em_lote(registros_tuplas):
-    """Insere ou atualiza (idempotente) uma lista de tuplas:
+    """Insere ou atualiza (idempotente) uma lista de tuplas em alta velocidade
+    usando COPY para tabela temporária + INSERT ... ON CONFLICT DO UPDATE:
     (ativo_id, data, abertura, maxima, minima, fechamento, volume, quantidade_negocios).
     Retorna a quantidade de linhas processadas."""
     if not registros_tuplas:
@@ -150,7 +151,34 @@ def inserir_cotacoes_em_lote(registros_tuplas):
 
     try:
         with conexao.cursor() as cursor:
-            cursor.executemany("""
+            cursor.execute("""
+                CREATE TEMP TABLE tmp_cotacoes_lote (
+                    ativo_id BIGINT,
+                    data DATE,
+                    abertura NUMERIC(15, 4),
+                    maxima NUMERIC(15, 4),
+                    minima NUMERIC(15, 4),
+                    fechamento NUMERIC(15, 4),
+                    volume NUMERIC(22, 2),
+                    quantidade_negocios INTEGER
+                ) ON COMMIT DROP
+            """)
+            with cursor.copy("""
+                COPY tmp_cotacoes_lote (
+                    ativo_id,
+                    data,
+                    abertura,
+                    maxima,
+                    minima,
+                    fechamento,
+                    volume,
+                    quantidade_negocios
+                ) FROM STDIN
+            """) as copy:
+                for reg in registros_tuplas:
+                    copy.write_row(reg)
+
+            cursor.execute("""
                 INSERT INTO public.cotacoes (
                     ativo_id,
                     data,
@@ -161,7 +189,17 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     volume,
                     quantidade_negocios
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                SELECT DISTINCT ON (ativo_id, data)
+                    ativo_id,
+                    data,
+                    abertura,
+                    maxima,
+                    minima,
+                    fechamento,
+                    volume,
+                    quantidade_negocios
+                FROM tmp_cotacoes_lote
+                ORDER BY ativo_id, data
                 ON CONFLICT (ativo_id, data) DO UPDATE SET
                     abertura = EXCLUDED.abertura,
                     maxima = EXCLUDED.maxima,
@@ -169,7 +207,7 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     fechamento = EXCLUDED.fechamento,
                     volume = EXCLUDED.volume,
                     quantidade_negocios = EXCLUDED.quantidade_negocios
-            """, registros_tuplas)
+            """)
 
         conexao.commit()
         return len(registros_tuplas)
