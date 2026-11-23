@@ -31,6 +31,7 @@ from pathlib import Path
 import re
 import unicodedata
 
+from database.conexao import conectar
 from repositories.ativo_repository import (
     inserir_ativos_em_lote,
     obter_mapa_ativos_por_ticker,
@@ -81,6 +82,8 @@ STOPWORDS_CORPORATIVAS = {
 }
 
 # Mapa canônico de radicais de 4 letras (B3) -> CNPJ oficial na CVM
+# responsavel por igualar as empresas na B3 e CVM pra nao permitir duplicidades
+# futuramente usar o FCA na CVM pra uma fonte automatica e ja integrada
 MAPA_RADICAL_TICKER_CNPJ: dict[str, str] = {
     "PETR": "33.000.167/0001-01",
     "VALE": "33.592.510/0001-54",
@@ -189,6 +192,72 @@ MAPA_RADICAL_TICKER_CNPJ: dict[str, str] = {
     "MEAL": "17.314.329/0001-20",
     "MLAS": "59.717.553/0001-02",
 }
+
+
+def eh_acao_brasileira(
+    ticker: str | None,
+    especificacao: str | None = None,
+    codigo_isin: str | None = None,
+) -> bool:
+    """Retorna True apenas para ações ordinárias, preferenciais e units brasileiras
+    (excluindo BDRs estrangeiros terminados em 32/33/34/35/39, ETFs e FIIs)."""
+    t = (ticker or "").strip().upper()
+    e = (especificacao or "").strip().upper()
+    i = (codigo_isin or "").strip().upper()
+
+    if not t:
+        return False
+    if "BDR" in i or re.search(r"\bDR[123N]?\b", e) or e.startswith("DR"):
+        return False
+    if re.search(r"(32|33|34|35|39)$", t):
+        return False
+    if not re.match(r"^[A-Z]{4}(3|4|5|6|7|8|11)$", t):
+        return False
+    if e.startswith("CI"):
+        return False
+    return True
+
+
+def limpar_ativos_e_cotacoes_b3() -> None:
+    """Remove cotações, ativos e empresas órfãs sem CNPJ (como BDRs estrangeiros),
+    preservando integralmente as empresas da CVM, public.fundamentos e public.indicadores_macro."""
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT EXISTS (
+                    SELECT 1 FROM information_schema.tables
+                    WHERE table_schema = 'dw' AND table_name = 'fact_mercado'
+                )
+            """)
+            if cursor.fetchone()[0]:
+                cursor.execute("TRUNCATE TABLE dw.fact_mercado RESTART IDENTITY")
+                cursor.execute("DELETE FROM dw.dim_ativo")
+                cursor.execute("""
+                    DELETE FROM dw.dim_empresa de
+                    WHERE de.cnpj IS NULL
+                      AND NOT EXISTS (
+                          SELECT 1 FROM dw.fact_fundamentos ff WHERE ff.empresa_id = de.empresa_id
+                      )
+                """)
+
+            cursor.execute("TRUNCATE TABLE public.cotacoes RESTART IDENTITY")
+            cursor.execute("DELETE FROM public.ativos")
+            cursor.execute("ALTER SEQUENCE public.ativos_id_seq RESTART WITH 1")
+            cursor.execute("""
+                DELETE FROM public.empresas e
+                WHERE e.cnpj IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM public.fundamentos f WHERE f.empresa_id = e.id
+                  )
+            """)
+        conexao.commit()
+        print("[B3 -> LIMPEZA] BDRs estrangeiros e cotações antigas removidos (CVM e BCB preservados).")
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
 
 
 def _tokens_limpos(texto: str | None) -> list[str]:
@@ -326,10 +395,12 @@ def carregar_cotacoes_b3_conciliadas(
     pasta_processed: Path = Path("./data/processed"),
     anos_recentes: int | None = None,
     incluir_fiis: bool = False,
+    limpar_antes: bool = False,
     sincronizar_dw: bool = True,
 ) -> dict[str, object]:
-    """Lê os arquivos cotacoes_COTAHIST_A*.csv em data/processed/, concilia cada ativo
-    com a empresa correspondente da CVM em public.empresas, cadastra public.ativos em lote,
+    """Lê os arquivos cotacoes_COTAHIST_A*.csv em data/processed/, filtra apenas ações
+    brasileiras (removendo BDRs estrangeiros), concilia cada ativo com a empresa
+    correspondente da CVM em public.empresas, cadastra public.ativos em lote,
     carrega public.cotacoes via PostgreSQL COPY e sincroniza o Data Warehouse."""
     arquivos_csv = sorted(pasta_processed.glob("cotacoes_COTAHIST_A*.csv"))
     if not arquivos_csv:
@@ -338,6 +409,9 @@ def carregar_cotacoes_b3_conciliadas(
     if anos_recentes is not None and anos_recentes > 0:
         arquivos_csv = arquivos_csv[-anos_recentes:]
 
+    if limpar_antes:
+        limpar_ativos_e_cotacoes_b3()
+
     codigos_bdi_aceitos = {"02", "12"} if incluir_fiis else {"02"}
 
     print(
@@ -345,7 +419,7 @@ def carregar_cotacoes_b3_conciliadas(
     )
     conciliador = ConciliadorB3CVM(pasta_processed / "empresas_cvm.csv")
 
-    # Passo 1: Descobrir todos os tickers únicos nos arquivos selecionados e conciliá-los
+    # Passo 1: Descobrir todos os tickers únicos (apenas ações brasileiras) e conciliá-los
     catalogo_tickers: dict[str, tuple[str, str, str]] = {}
     for caminho_csv in arquivos_csv:
         with open(caminho_csv, mode="r", encoding="utf-8-sig", newline="") as f:
@@ -356,11 +430,15 @@ def carregar_cotacoes_b3_conciliadas(
                 if bdi not in codigos_bdi_aceitos:
                     continue
                 ticker = (linha.get("ticker") or "").strip().upper()
+                espec = (linha.get("especificacao") or "").strip()
+                isin = (linha.get("codigo_isin") or "").strip()
+                if bdi == "02" and not eh_acao_brasileira(ticker, espec, isin):
+                    continue
                 if not ticker:
                     continue
                 catalogo_tickers[ticker] = (
                     (linha.get("nome_resumido_empresa") or "").strip(),
-                    (linha.get("codigo_isin") or "").strip(),
+                    isin,
                     "FII" if bdi == "12" else "ACAO",
                 )
 
@@ -497,12 +575,18 @@ def main():
         action="store_true",
         help="inclui também Fundos Imobiliários (BDI 12) além de ações lote padrão (BDI 02)",
     )
+    parser.add_argument(
+        "--limpar-antes",
+        action="store_true",
+        help="limpa cotações, ativos e emissores B3 órfãos (como BDRs) antes de recarregar (preserva CVM e BCB)",
+    )
     args = parser.parse_args()
 
     resultado = carregar_cotacoes_b3_conciliadas(
         pasta_processed=Path(args.pasta_processed),
         anos_recentes=args.anos_recentes,
         incluir_fiis=args.incluir_fiis,
+        limpar_antes=args.limpar_antes,
         sincronizar_dw=True,
     )
     print("\n=== Resumo da Conciliação B3 <-> CVM e Carga SQL ===")
