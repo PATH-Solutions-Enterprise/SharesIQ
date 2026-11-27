@@ -117,11 +117,11 @@ def serializar_ativo(tupla):
 
 
 def serializar_cotacao(tupla):
-    """Aceita tupla padrão de 9 colunas (listar_cotacoes) ou 10 colunas (listar_cotacoes_filtradas com ticker)."""
+    """Aceita tupla sem ticker (9 ou 11 colunas) ou com ticker (10 ou 12 colunas)."""
     if not tupla:
         return None
-    if len(tupla) == 10:
-        return {
+    if len(tupla) in (10, 12):
+        res = {
             "id": tupla[0],
             "ativo_id": tupla[1],
             "ticker": tupla[2],
@@ -133,7 +133,11 @@ def serializar_cotacao(tupla):
             "volume": _num(tupla[8]),
             "quantidade_negocios": tupla[9],
         }
-    return {
+        if len(tupla) >= 12:
+            res["preco_medio"] = _num(tupla[10])
+            res["quantidade_titulos_negociados"] = tupla[11]
+        return res
+    res = {
         "id": tupla[0],
         "ativo_id": tupla[1],
         "data": _iso(tupla[2]),
@@ -144,6 +148,10 @@ def serializar_cotacao(tupla):
         "volume": _num(tupla[7]),
         "quantidade_negocios": tupla[8],
     }
+    if len(tupla) >= 11:
+        res["preco_medio"] = _num(tupla[9])
+        res["quantidade_titulos_negociados"] = tupla[10]
+    return res
 
 
 def serializar_fundamento(tupla):
@@ -220,7 +228,7 @@ def serializar_indicador_macro(tupla):
 def serializar_fact_mercado(tupla):
     if not tupla:
         return None
-    return {
+    res = {
         "id": tupla[0],
         "data_id": tupla[1],
         "data": _iso(tupla[2]),
@@ -242,6 +250,10 @@ def serializar_fact_mercado(tupla):
         "volume_financeiro": _num(tupla[18]),
         "quantidade_negocios": tupla[19],
     }
+    if len(tupla) >= 22:
+        res["preco_medio"] = _num(tupla[20])
+        res["quantidade_titulos_negociados"] = tupla[21]
+    return res
 
 
 def serializar_fact_fundamento(tupla):

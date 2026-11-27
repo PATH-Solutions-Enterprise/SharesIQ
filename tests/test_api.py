@@ -367,6 +367,16 @@ class TesteRestAPISharesIQ(unittest.TestCase):
             self.assertEqual(reg.divida_bruta, Decimal("3000000000.00"))
             self.assertEqual(reg.caixa, Decimal("6500000000.00"))
 
+    def test_filtro_eh_acao_brasileira(self):
+        from etl.conciliador_b3_cvm import eh_acao_brasileira
+
+        self.assertTrue(eh_acao_brasileira("WEGE3", "ON  EJ  NM", "BRWEGEACNOR0"))
+        self.assertTrue(eh_acao_brasileira("PETR4", "PN  EDJ N2", "BRPETRACNPR6"))
+        self.assertTrue(eh_acao_brasileira("BPAC11", "UNT EX  N2", "BRBPACUNT006"))
+        self.assertFalse(eh_acao_brasileira("AAPL34", "DRN", "BRAAPLBDR004"))
+        self.assertFalse(eh_acao_brasileira("A1AP34", "DRN", "BRA1APBDR001"))
+        self.assertFalse(eh_acao_brasileira("BOVA11", "CI", "BRBOVACTF003"))
+
 
 if __name__ == "__main__":
     unittest.main()

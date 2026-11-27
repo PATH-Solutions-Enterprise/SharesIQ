@@ -6,38 +6,35 @@
 
 ## 1. Visão Geral
 
-O **SharesIQ** é uma plataforma analítica desenvolvida para integrar, armazenar e disponibilizar dados históricos e periódicos do mercado de capitais brasileiro. 
+O **SharesIQ** é uma plataforma analítica desenvolvida para integrar, armazenar e disponibilizar dados históricos e periódicos do mercado de capitais brasileiro.
 
 A solução unifica três fontes de dados públicas e oficiais:
-1. **B3 (Brasil, Bolsa, Balcão):** Séries históricas anuais de cotações, volume e negócios (COTAHIST, mais de 10 anos de histórico — 2016 a 2026).
-2. **CVM (Comissão de Valores Mobiliários):** Balanços patrimoniais e demonstrações de resultados (DFP e ITR) de companhias abertas.
-3. **Banco Central do Brasil (BCB):** Indicadores macroeconômicos e monetários (taxa Selic, inflação IPCA, câmbio USD, atividade econômica IBC-Br, crédito e inadimplência via SGS e Portal de Dados Abertos).
-
-O objetivo é permitir a análise temporal e multidimensional do comportamento do mercado e de seus fundamentos corporativos, subsidiando análises comparativas de retorno, risco, liquidez, múltiplos de avaliação e correlação macroeconômica, sem emitir recomendações automatizadas de investimento.
+1. **B3 (Brasil, Bolsa, Balcão):** Séries históricas anuais e diárias de cotações, preço médio, títulos negociados, volume financeiro e negócios (`COTAHIST`, `2016` a `2026`).
+2. **CVM (Comissão de Valores Mobiliários):** Cadastro oficial de companhias abertas (`cad_cia_aberta.csv`) e Demonstrações Financeiras Padronizadas (`DFP`, DRE, Balanço Patrimonial e DFC de `2016` a `2026`).
+3. **Banco Central do Brasil (BCB):** Indicadores macroeconômicos e monetários via API pública do SGS (Meta Selic `#432`, IPCA `#433`, Câmbio PTAX `#1`, IBC-Br `#24363`, Saldo de Crédito `#20539` e Inadimplência `#21082`).
 
 ---
 
 ## 2. Arquitetura da Solução
 
-O fluxo da informação segue uma arquitetura moderna de BI e Data Warehousing:
-
 ```text
 [ Fontes de Dados Públicas ]
-       │  B3 (COTAHIST) • CVM (DFP/ITR) • Banco Central (SGS/OData)
+       │  B3 (COTAHIST) • CVM (Cadastro/DFP) • Banco Central (API SGS)
        ▼
-[ Camada de Extração (ETL em Python) ]
-       │  Coleta automatizada, download de arquivos compactados e consumo de APIs
+[ Camada de Extração & Transformação (ETL em Python) ]
+       │  Parsing posicional/contábil, padronização monetária, expurgo de BDRs,
+       │  conciliação de entidades (Ticker B3 <-> CNPJ CVM) e CSVs em data/processed/
        ▼
 [ Camada Operacional / Staging (PostgreSQL - Schema public) ]
-       │  Parsing posicional (245 bytes), limpeza, tipagem, filtros e integridade
+       │  empresas • ativos • cotacoes • fundamentos • dividendos • indicadores_macro
        ▼
 [ Data Warehouse Dimensional (PostgreSQL - Schema dw) ]
-       │  Esquema Estrela (Star Schema):
-       │  • Dimensões: DIM_TEMPO, DIM_INDICADOR_ECONOMICO, DIM_EMPRESA, DIM_ATIVO, DIM_MERCADO
-       │  • Fatos: FATO_INDICADOR_ECONOMICO, FATO_MERCADO_ACIONARIO
+       │  Esquema Estrela (Star Schema - Ralph Kimball):
+       │  • Dimensões: dim_data, dim_setor, dim_empresa, dim_ativo
+       │  • Fatos    : fact_mercado, fact_fundamentos, fact_macro, fact_dividendos
        ▼
-[ Camada de Análise & Dashboards (BI) ]
-          Visualizações analíticas interativas (Streamlit / Plotly)
+[ Camada de Serviço & Visualização ]
+          API REST em Python (/api/* e /api/dw/*) + Frontend Editorial (frontend/)
 ```
 
 ---
@@ -46,18 +43,16 @@ O fluxo da informação segue uma arquitetura moderna de BI e Data Warehousing:
 
 ### Perguntas Analíticas
 1. Quais empresas apresentaram o maior retorno acumulado em determinado período histórico?
-2. Como o desempenho dos diferentes setores econômicos (Financeiro, Consumo, Materiais Básicos, etc.) variou ao longo dos anos?
-3. Quais empresas combinam simultaneamente crescimento de lucros contábeis, elevado ROE e valorização em bolsa?
+2. Como o desempenho dos diferentes setores econômicos variou ao longo dos anos?
+3. Quais empresas combinam simultaneamente crescimento de lucros contábeis, elevado ROE/ROIC e valorização em bolsa?
 4. Como o comportamento das ações e dos setores variou sob diferentes ciclos de taxa Selic e inflação?
-5. Quais empresas mantiveram maior consistência e retorno em dividendos (*Dividend Yield*)?
-6. Como o volume financeiro e o número de negócios evoluíram entre os diferentes papéis e setores?
-7. Como múltiplos fundamentalistas (P/L e P/VP) diferem entre companhias concorrentes do mesmo subsetor?
+5. Como o volume financeiro e o número de negócios evoluíram entre os diferentes papéis e setores?
+6. Como múltiplos e margens fundamentalistas diferem entre companhias concorrentes do mesmo setor?
 
 ### Principais Indicadores (KPIs)
-* **Mercado & Risco:** Retorno Acumulado (%), Retorno Médio Diário (%), Volatilidade Anualizada ($\sigma \times \sqrt{252}$), Volume Financeiro Negociado e Quantidade de Negócios.
-* **Fundamentos Contábeis:** P/L (Preço / Lucro), P/VP (Preço / Valor Patrimonial), ROE (Return on Equity), ROIC, Margem Líquida.
-* **Proventos:** Dividend Yield (DY 12M) e Total de Proventos por Ação.
-* **Macroeconômicos:** Taxa Meta Selic (% a.a.), IPCA Acumulado 12M (%) e Taxa de Câmbio PTAX (USD/BRL).
+* **Mercado & Liquidez:** Preços OHLC, Preço Médio, Retorno Acumulado (%), Volume Financeiro, Quantidade de Negócios e Títulos Negociados.
+* **Fundamentos Contábeis (CVM):** Receita Líquida, EBIT, EBITDA, Lucro Líquido, Dívida Líquida, ROE (%), ROIC (%), Margem EBIT (%) e Margem Líquida (%).
+* **Macroeconômicos (BCB):** Meta Selic (% a.a.), IPCA Mensal (%), Câmbio PTAX (R$/US$), IBC-Br, Saldo de Crédito Livre e Inadimplência (%).
 
 ---
 
@@ -65,106 +60,81 @@ O fluxo da informação segue uma arquitetura moderna de BI e Data Warehousing:
 
 ```text
 SharesIQ/
-├── data/                       # Armazenamento de dados do pipeline
-│   ├── raw/                    # Arquivos brutos baixados (COTAHIST_A*.ZIP)
-│   └── processed/              # Dados tratados e padronizados em CSV (cotacoes_COTAHIST_A*.csv)
-├── database/                   # Camada de banco relacional e staging
+├── api/                        # Camada de API REST & WSGI em Python
+│   ├── rotas.py                # Endpoints operacionais (/api/*), analíticos (/api/dw/*) e OpenAPI 3.1
+│   ├── serializadores.py       # Serialização JSON e cálculo de ROE, ROIC, Dívida Líquida e Margens
+│   └── servidor.py             # Servidor HTTP multi-thread servindo a API e o frontend estático
+├── data/                       # Armazenamento local do pipeline (ignorado no Git)
+│   ├── raw/                    # Arquivos brutos originais (COTAHIST_*.ZIP, dfp_*.zip, bcb_sgs_series.json)
+│   └── processed/              # CSVs tratados e relatórios de conciliação/validação
+├── database/                   # Camada de banco relacional e staging (OLTP)
 │   ├── conexao.py              # Fábrica de conexões PostgreSQL via python-dotenv
-│   └── schema.sql              # DDL das tabelas operacionais e integradas
-├── dw/                         # Camada de Data Warehouse dimensional
-│   └── schema_dw.sql           # DDL do Esquema Estrela (dimensões e fatos)
-├── etl/                        # Scripts do pipeline de ETL
-│   ├── coletar_cotahist.py     # Download automatizado das séries históricas da B3
+│   └── schema.sql              # DDL das tabelas operacionais (schema public)
+├── dw/                         # Camada de Data Warehouse dimensional (OLAP)
+│   └── schema_dw.sql           # DDL do Esquema Estrela (dimensões, fatos e índices no schema dw)
+├── etl/                        # Scripts modulares do pipeline de ETL
+│   ├── coletar_cotahist.py     # Extração das séries históricas anuais e diárias da B3
 │   ├── parser_cotahist.py      # Parser posicional do layout oficial B3 (245 bytes)
-│   ├── processar_cotahist.py   # Geração dos CSVs tratados em data/processed/
-│   └── atualizar_diario.py     # Orquestrador de atualização diária incremental
-├── repositories/               # Padrão Repository para persistência e consultas
-│   ├── ativo_repository.py
-│   ├── cotacao_repository.py
-│   ├── dw_repository.py
-│   ├── empresa_repository.py
-│   ├── fundamento_repository.py
-│   ├── dividendo_repository.py
-│   └── indicador_macro_repository.py
-├── dashboards/                 # Aplicativos e visões interativas de BI
-├── docs/                       # Documentação técnica e glossário financeiro
-│   └── GLOSSARIO_FINANCEIRO.md # Glossário dos conceitos de mercado de capitais
-├── presentations/              # Apresentações e relatórios executivos do projeto
-├── references/                 # Manuais, layouts oficiais da B3 e referências técnicas
-├── tests/                      # Suíte de testes automatizados
-├── main.py                     # Ponto de entrada e testes de integração
-├── requirements.txt            # Dependências Python do projeto
-└── README.md                   # Documentação principal
+│   ├── processar_cotahist.py   # Geração dos CSVs anuais de cotações em data/processed/
+│   ├── coletar_bcb.py          # Extração janelada e transformação das 6 séries da API SGS/BCB
+│   ├── processar_bcb.py        # Geração do CSV macro e carga em public.indicadores_macro / dw.fact_macro
+│   ├── coletar_cvm.py          # Extração de cad_cia_aberta.csv e pacotes DFP anuais da CVM
+│   ├── parser_cvm.py           # Parser contábil (DRE, BPA, BPP e DFC_MI) e ajuste de escala monetária
+│   ├── processar_cvm.py        # Geração dos CSVs de fundamentos e carga em public / dw
+│   ├── conciliador_b3_cvm.py   # Resolução de entidades (Ticker B3 <-> CNPJ CVM) e carga COPY em massa
+│   ├── atualizar_diario.py     # Atualização incremental automatizada (B3 + BCB + DW)
+│   └── validar_dw.py           # Auditoria e validação pós-carga do Data Warehouse
+├── frontend/                   # Interface visual editorial e Design System do SharesIQ
+├── repositories/               # Padrão Repository para persistência em lote e consultas OLTP/OLAP
+├── docs/                       # Documentação de projeto e etapas acadêmicas
+│   ├── ETAPA1.MD               # Definição de tema, bases e KPIs
+│   ├── ETAPA2.MD               # Documentação completa do DW, transformações ETL e validação
+│   └── GLOSSARIO_FINANCEIRO.md # Glossário técnico do mercado de capitais
+├── tests/                      # Suíte de testes automatizados (unittest)
+├── main.py                     # Orquestrador reexecutável completo do pipeline ETL + DW + Validação
+└── requirements.txt            # Dependências Python do projeto
 ```
 
 ---
 
-## 5. Tecnologias Empregadas
+## 5. Guia de Instalação e Reexecução
 
-* **Linguagem:** Python 3.14+ (com isolamento via `.venv`)
-* **Banco de Dados & Data Warehouse:** PostgreSQL 18+
-* **Driver de Banco:** `psycopg` 3.3+ (suporte a cursores binários e streaming)
-* **Tratamento e Análise:** `pandas` e `numpy`
-* **Visualização:** Streamlit e Plotly
-* **Controle de Versão:** Git, GitHub e GitHub Actions (`main` e `develop`)
-
----
-
-## 6. Guia de Instalação e Execução
-
-### 6.1 Pré-requisitos
-* Python 3.12+ (recomendado Python 3.14)
-* PostgreSQL 16+ instalado e em execução
-* Git
-
-### 6.2 Configuração do Ambiente
-```bash
-# Clonar o repositório
+### 5.1 Configuração do Ambiente
+```powershell
 git clone https://github.com/fabriheitor/SharesIQ.git
 cd SharesIQ
 
-# Criar e ativar o ambiente virtual
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1   # Windows (PowerShell)
-# source .venv/bin/activate    # Linux/macOS
-
-# Instalar dependências
-python -m pip install --upgrade pip
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
-### 6.3 Configuração de Credenciais
-Copie o arquivo de exemplo `.env.example` para `.env` e configure as credenciais do seu PostgreSQL:
+Copie `.env.example` para `.env` e preencha os dados da sua instância PostgreSQL (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). Inicialize o schema operacional executando `database/schema.sql` (o `schema dw` é criado e validado automaticamente pelo pipeline a partir de `dw/schema_dw.sql`).
 
-```bash
-cp .env.example .env
+### 5.2 Execução Reexecutável do Pipeline ETL e Data Warehouse
+```powershell
+# Pipeline completo de ponta a ponta (BCB + CVM + 11 anos B3 + Sincronização DW + Validação)
+.\.venv\Scripts\python.exe main.py
+
+# Modo rápido de demonstração (~15s usando cache bruto + últimos 2 anos B3 + Validação)
+.\.venv\Scripts\python.exe main.py --demo
+
+# Executar apenas o laudo de validação pós-carga do Data Warehouse
+.\.venv\Scripts\python.exe -m etl.validar_dw
 ```
 
-Edite o `.env`:
-```ini
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=sharesiq
-DB_USER=postgres
-DB_PASSWORD=sua_senha
+### 5.3 Execução por Módulo Individual e Servidor API REST
+```powershell
+# Executar módulos de ETL individualmente
+.\.venv\Scripts\python.exe -m etl.processar_bcb
+.\.venv\Scripts\python.exe -m etl.processar_cvm
+.\.venv\Scripts\python.exe -m etl.conciliador_b3_cvm
+
+# Iniciar servidor da API REST + Frontend em http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m api.servidor --host 127.0.0.1 --porta 8000
+
+# Rodar suíte de testes automatizados
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-### 6.4 Inicialização das Tabelas no PostgreSQL
-1. **Camada Operacional / Staging:** Execute o script `database/schema.sql`
-2. **Camada Dimensional (Data Warehouse):** Execute o script `dw/schema_dw.sql`
-
-### 6.5 Execução do Pipeline de Dados
-Para baixar as séries históricas da B3 (10 anos) em `data/raw/`:
-```bash
-python -m etl.coletar_cotahist --anos 10 --destino ./data/raw
-```
-
-Para processar todos os arquivos brutos e gerar os CSVs tratados em `data/processed/`:
-```bash
-python -m etl.processar_cotahist
-```
-
-Para executar a atualização incremental diária (B3 + Banco Central + Data Warehouse):
-```bash
-python -m etl.atualizar_diario
-```
+Consulte **[docs/ETAPA2.MD](docs/ETAPA2.MD)** para o registro detalhado de todas as transformações, regras de limpeza e laudo de validação do Data Warehouse.

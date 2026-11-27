@@ -16,7 +16,9 @@ def listar_cotacoes():
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 FROM public.cotacoes
                 ORDER BY data DESC
             """)
@@ -35,7 +37,9 @@ def criar_cotacao(
     minima=None,
     fechamento=None,
     volume=None,
-    quantidade_negocios=None
+    quantidade_negocios=None,
+    preco_medio=None,
+    quantidade_titulos_negociados=None,
 ):
     conexao = conectar()
 
@@ -50,16 +54,23 @@ def criar_cotacao(
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (ativo_id, data) DO UPDATE SET
                     abertura = EXCLUDED.abertura,
                     maxima = EXCLUDED.maxima,
                     minima = EXCLUDED.minima,
                     fechamento = EXCLUDED.fechamento,
                     volume = EXCLUDED.volume,
-                    quantidade_negocios = EXCLUDED.quantidade_negocios
+                    quantidade_negocios = EXCLUDED.quantidade_negocios,
+                    preco_medio = COALESCE(EXCLUDED.preco_medio, public.cotacoes.preco_medio),
+                    quantidade_titulos_negociados = COALESCE(
+                        EXCLUDED.quantidade_titulos_negociados,
+                        public.cotacoes.quantidade_titulos_negociados
+                    )
                 RETURNING id
             """, (
                 ativo_id,
@@ -69,7 +80,9 @@ def criar_cotacao(
                 minima,
                 fechamento,
                 volume,
-                quantidade_negocios
+                quantidade_negocios,
+                preco_medio,
+                quantidade_titulos_negociados,
             ))
 
             cotacao_id = cursor.fetchone()[0]
@@ -101,7 +114,9 @@ def listar_cotacoes_por_ativo(ativo_id):
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 FROM public.cotacoes
                 WHERE ativo_id = %s
                 ORDER BY data
@@ -142,7 +157,8 @@ def obter_ultima_data_cotacao(ativo_id=None):
 def inserir_cotacoes_em_lote(registros_tuplas):
     """Insere ou atualiza (idempotente) uma lista de tuplas em alta velocidade
     usando COPY para tabela temporária + INSERT ... ON CONFLICT DO UPDATE:
-    (ativo_id, data, abertura, maxima, minima, fechamento, volume, quantidade_negocios).
+    Aceita tuplas de 8 elementos ou 10 elementos:
+    (ativo_id, data, abertura, maxima, minima, fechamento, volume, quantidade_negocios[, preco_medio, quantidade_titulos_negociados]).
     Retorna a quantidade de linhas processadas."""
     if not registros_tuplas:
         return 0
@@ -152,6 +168,12 @@ def inserir_cotacoes_em_lote(registros_tuplas):
     try:
         with conexao.cursor() as cursor:
             cursor.execute("""
+                ALTER TABLE public.cotacoes
+                ADD COLUMN IF NOT EXISTS preco_medio NUMERIC(15, 4),
+                ADD COLUMN IF NOT EXISTS quantidade_titulos_negociados BIGINT
+            """)
+
+            cursor.execute("""
                 CREATE TEMP TABLE tmp_cotacoes_lote (
                     ativo_id BIGINT,
                     data DATE,
@@ -160,7 +182,9 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     minima NUMERIC(15, 4),
                     fechamento NUMERIC(15, 4),
                     volume NUMERIC(22, 2),
-                    quantidade_negocios INTEGER
+                    quantidade_negocios INTEGER,
+                    preco_medio NUMERIC(15, 4),
+                    quantidade_titulos_negociados BIGINT
                 ) ON COMMIT DROP
             """)
             with cursor.copy("""
@@ -172,11 +196,16 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 ) FROM STDIN
             """) as copy:
                 for reg in registros_tuplas:
-                    copy.write_row(reg)
+                    if len(reg) == 8:
+                        copy.write_row((*reg, None, None))
+                    else:
+                        copy.write_row(reg)
 
             cursor.execute("""
                 INSERT INTO public.cotacoes (
@@ -187,7 +216,9 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 )
                 SELECT DISTINCT ON (ativo_id, data)
                     ativo_id,
@@ -197,7 +228,9 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     minima,
                     fechamento,
                     volume,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    preco_medio,
+                    quantidade_titulos_negociados
                 FROM tmp_cotacoes_lote
                 ORDER BY ativo_id, data
                 ON CONFLICT (ativo_id, data) DO UPDATE SET
@@ -206,7 +239,9 @@ def inserir_cotacoes_em_lote(registros_tuplas):
                     minima = EXCLUDED.minima,
                     fechamento = EXCLUDED.fechamento,
                     volume = EXCLUDED.volume,
-                    quantidade_negocios = EXCLUDED.quantidade_negocios
+                    quantidade_negocios = EXCLUDED.quantidade_negocios,
+                    preco_medio = EXCLUDED.preco_medio,
+                    quantidade_titulos_negociados = EXCLUDED.quantidade_titulos_negociados
             """)
 
         conexao.commit()
@@ -267,7 +302,9 @@ def listar_cotacoes_filtradas(
                     c.minima,
                     c.fechamento,
                     c.volume,
-                    c.quantidade_negocios
+                    c.quantidade_negocios,
+                    c.preco_medio,
+                    c.quantidade_titulos_negociados
                 FROM public.cotacoes c
                 JOIN public.ativos a ON a.id = c.ativo_id
                 {where_sql}

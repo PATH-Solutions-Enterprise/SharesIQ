@@ -116,6 +116,8 @@ def _processar_registros_b3(
             reg.fechamento / fator,
             reg.volume_negociado,
             reg.numero_negocios,
+            reg.medio / fator,
+            reg.quantidade_negociada,
         ))
 
         if len(lote) >= TAMANHO_LOTE:

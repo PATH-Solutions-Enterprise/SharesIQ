@@ -515,6 +515,8 @@ def carregar_cotacoes_b3_conciliadas(
                     (Decimal(linha["fechamento"]) / fator).quantize(Decimal("0.0001")),
                     Decimal(linha["volume_negociado"]).quantize(Decimal("0.01")),
                     int(linha.get("numero_negocios") or 0),
+                    (Decimal(linha["medio"]) / fator).quantize(Decimal("0.0001")),
+                    int(linha.get("quantidade_negociada") or 0),
                 ))
                 linhas_arquivo += 1
 

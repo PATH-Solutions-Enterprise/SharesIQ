@@ -188,8 +188,10 @@ def sincronizar_dw_incremental(data_minima=None):
                     preco_maximo,
                     preco_minimo,
                     preco_fechamento,
+                    preco_medio,
                     volume_financeiro,
-                    quantidade_negocios
+                    quantidade_negocios,
+                    quantidade_titulos_negociados
                 )
                 SELECT
                     CAST(TO_CHAR(c.data, 'YYYYMMDD') AS INTEGER) AS data_id,
@@ -200,8 +202,10 @@ def sincronizar_dw_incremental(data_minima=None):
                     c.maxima,
                     c.minima,
                     c.fechamento,
+                    c.preco_medio,
                     c.volume,
-                    c.quantidade_negocios
+                    c.quantidade_negocios,
+                    c.quantidade_titulos_negociados
                 FROM public.cotacoes c
                 JOIN public.ativos a ON a.id = c.ativo_id
                 JOIN dw.dim_empresa de ON de.empresa_id = a.empresa_id
@@ -211,8 +215,10 @@ def sincronizar_dw_incremental(data_minima=None):
                     preco_maximo = EXCLUDED.preco_maximo,
                     preco_minimo = EXCLUDED.preco_minimo,
                     preco_fechamento = EXCLUDED.preco_fechamento,
+                    preco_medio = EXCLUDED.preco_medio,
                     volume_financeiro = EXCLUDED.volume_financeiro,
-                    quantidade_negocios = EXCLUDED.quantidade_negocios
+                    quantidade_negocios = EXCLUDED.quantidade_negocios,
+                    quantidade_titulos_negociados = EXCLUDED.quantidade_titulos_negociados
             """, parametros)
 
             linhas_afetadas = cursor.rowcount
@@ -479,7 +485,9 @@ def consultar_fact_mercado(
                     fm.preco_minimo,
                     fm.preco_fechamento,
                     fm.volume_financeiro,
-                    fm.quantidade_negocios
+                    fm.quantidade_negocios,
+                    fm.preco_medio,
+                    fm.quantidade_titulos_negociados
                 FROM dw.fact_mercado fm
                 JOIN dw.dim_data dd ON dd.data_id = fm.data_id
                 JOIN dw.dim_ativo da ON da.ativo_id = fm.ativo_id

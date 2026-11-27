@@ -60,8 +60,10 @@ CREATE TABLE cotacoes (
     maxima NUMERIC(15, 4),
     minima NUMERIC(15, 4),
     fechamento NUMERIC(15, 4),
+    preco_medio NUMERIC(15, 4),
     volume NUMERIC(22, 2),
     quantidade_negocios INTEGER,
+    quantidade_titulos_negociados BIGINT,
 
     CONSTRAINT fk_cotacoes_ativo
         FOREIGN KEY (ativo_id)
