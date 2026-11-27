@@ -505,6 +505,9 @@ def carregar_cotacoes_b3_conciliadas(
 
                 fator_int = int(linha.get("fator_cotacao") or 1)
                 fator = Decimal(fator_int if fator_int > 0 else 1)
+                fechamento_ajustado = (Decimal(linha["fechamento"]) / fator).quantize(Decimal("0.0001"))
+                if fechamento_ajustado <= 0:
+                    continue
 
                 lote.append((
                     ativo_id,
@@ -512,7 +515,7 @@ def carregar_cotacoes_b3_conciliadas(
                     (Decimal(linha["abertura"]) / fator).quantize(Decimal("0.0001")),
                     (Decimal(linha["maxima"]) / fator).quantize(Decimal("0.0001")),
                     (Decimal(linha["minima"]) / fator).quantize(Decimal("0.0001")),
-                    (Decimal(linha["fechamento"]) / fator).quantize(Decimal("0.0001")),
+                    fechamento_ajustado,
                     Decimal(linha["volume_negociado"]).quantize(Decimal("0.01")),
                     int(linha.get("numero_negocios") or 0),
                     (Decimal(linha["medio"]) / fator).quantize(Decimal("0.0001")),

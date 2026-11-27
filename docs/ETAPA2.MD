@@ -48,7 +48,7 @@ A tabela abaixo documenta todas as transformações, conversões e regras de neg
 | Fonte | Módulo Python | Transformação / Padronização Aplicada | Motivação Técnica |
 | :--- | :--- | :--- | :--- |
 | **B3** | [etl/parser_cotahist.py](../etl/parser_cotahist.py) | Decodificação `ISO-8859-1` (`latin-1`) de registros posicionais de 245 bytes (`TIPREG = '01'`) e conversão de preços inteiros por `Decimal(bruto) / 100`. | No layout COTAHIST os preços vêm sem separador decimal (2 casas implícitas). |
-| **B3** | [etl/conciliador_b3_cvm.py](../etl/conciliador_b3_cvm.py) | Ajuste de preços (`abertura`, `maxima`, `minima`, `fechamento`, `medio`) dividindo pelo `fator_cotacao` (`FATCOT`). | Corrige papéis cotados historicamente em lotes de 1.000 ações para o preço unitário por ação. |
+| **B3** | [etl/conciliador_b3_cvm.py](../etl/conciliador_b3_cvm.py) | Ajuste de preços (`abertura`, `maxima`, `minima`, `fechamento`, `medio`) dividindo pelo `fator_cotacao` (`FATCOT`) e descarte de registros administrativos com `fechamento <= 0` (ex.: `BGIP4` em `2021-05-18` e lote por milhão `VSPT3` em `2016-11-21`). | Corrige papéis cotados em lotes de milhar e impede distorções matemáticas (divisão por zero em retornos). |
 | **B3** | [etl/conciliador_b3_cvm.py](../etl/conciliador_b3_cvm.py) | Filtro de mercado à vista (`TPMERC = '010'`, `CODBDI = '02'`) combinado com [`eh_acao_brasileira()`](../etl/conciliador_b3_cvm.py), expurgando `1.102` BDRs estrangeiros (`DR1/DR2/DR3/DRN`, ISIN `BDR` e sufixos `32/33/34/35/39`) e mercado fracionário (`020`). | Mantém apenas ações ordinárias, preferenciais e *units* de companhias brasileiras (`682` ativos), evitando distorções de liquidez e falsos vínculos societários. |
 | **CVM** | [etl/parser_cvm.py](../etl/parser_cvm.py) | Filtragem exclusiva de `ORDEM_EXERC == 'ÚLTIMO'`, priorizando demonstrações consolidadas (`*_con_*`) com *fallback* automático para individuais (`*_ind_*`). | Elimina linhas duplicadas de exercícios comparativos anteriores (`PENÚLTIMO`) presentes no mesmo CSV. |
 | **CVM** | [etl/parser_cvm.py](../etl/parser_cvm.py) | Normalização monetária pela coluna `ESCALA_MOEDA`: multiplicação por `1.000` quando `ESCALA_MOEDA == 'MIL'`. | Padroniza todos os balanços em Reais (`R$` absolutos) com precisão `NUMERIC(22, 2)`. |
@@ -86,7 +86,7 @@ Como os arquivos `COTAHIST` da B3 trazem apenas o ticker e um nome resumido trun
 * `dw.dim_ativo`: **682** ações e *units* brasileiras
 * `dw.dim_setor`: **72** setores econômicos
 * `dw.dim_data`: **3.969** datas (`2016-01-01` a `2026-11-12`)
-* `dw.fact_mercado`: **860.766** registros diários de mercado (B3)
+* `dw.fact_mercado`: **860.764** registros diários de mercado validados (B3)
 * `dw.fact_fundamentos`: **6.915** demonstrações financeiras anuais consolidadas (CVM)
 * `dw.fact_macro`: **3.969** registros macroeconômicos (Banco Central)
 * **Interseção Completa (B3 + CVM + BCB):** **356 empresas** (**560 tickers**)

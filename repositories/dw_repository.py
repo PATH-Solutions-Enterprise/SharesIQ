@@ -167,7 +167,11 @@ def sincronizar_dw_incremental(data_minima=None):
                     esta_ativo = EXCLUDED.esta_ativo
             """)
 
-            # 4. Sincroniza dim_data para todas as datas presentes nas cotações novas
+            # 4. Remove eventuais registros administrativos com fechamento zerado antes de sincronizar
+            cursor.execute("DELETE FROM public.cotacoes WHERE fechamento IS NULL OR fechamento <= 0")
+            cursor.execute("DELETE FROM dw.fact_mercado WHERE preco_fechamento IS NULL OR preco_fechamento <= 0")
+
+            # 5. Sincroniza dim_data para todas as datas presentes nas cotações novas
             filtro_sql = "WHERE c.data >= %s" if data_minima else ""
             parametros = (data_minima,) if data_minima else ()
 

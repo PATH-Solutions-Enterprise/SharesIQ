@@ -84,6 +84,9 @@ def _processar_registros_b3(
             continue
 
         fator = Decimal(reg.fator_cotacao if reg.fator_cotacao > 0 else 1)
+        fechamento_ajustado = (reg.fechamento / fator).quantize(Decimal("0.0001"))
+        if fechamento_ajustado <= 0:
+            continue
         nome_emp = (reg.nome_resumido_empresa or reg.ticker[:4]).strip().upper()
         ticker = reg.ticker.strip().upper()
 
