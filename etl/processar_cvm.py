@@ -237,6 +237,7 @@ def integralizar_base_cvm(
     forcar_download: bool = False,
     forcar_reprocessamento: bool = False,
     carregar_banco: bool = True,
+    sincronizar_dw: bool = True,
 ) -> dict[str, object]:
     """Orquestra a coleta (se necessário), o processamento para CSV em data/processed/
     e a carga nas tabelas SQL (public + dw) dos dados da CVM."""
@@ -265,7 +266,7 @@ def integralizar_base_cvm(
     salvar_csv_consolidado_fundamentos(todos_fundamentos, pasta_processed)
 
     if carregar_banco and (empresas_cad or todos_fundamentos):
-        return carregar_cvm_no_banco(empresas_cad, todos_fundamentos, sincronizar_dw=True)
+        return carregar_cvm_no_banco(empresas_cad, todos_fundamentos, sincronizar_dw=sincronizar_dw)
 
     return {
         "empresas_processadas_csv": len(empresas_cad),

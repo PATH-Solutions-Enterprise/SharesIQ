@@ -488,6 +488,7 @@ def carregar_cotacoes_b3_conciliadas(
     # Passo 2: Carregar cotações em massa via COPY
     total_cotacoes = 0
     lote: list[tuple] = []
+    menor_data_carregada: str | None = None
 
     for caminho_csv in arquivos_csv:
         linhas_arquivo = 0
@@ -509,9 +510,13 @@ def carregar_cotacoes_b3_conciliadas(
                 if fechamento_ajustado <= 0:
                     continue
 
+                dt_pregao = linha["data_pregao"]
+                if menor_data_carregada is None or dt_pregao < menor_data_carregada:
+                    menor_data_carregada = dt_pregao
+
                 lote.append((
                     ativo_id,
-                    linha["data_pregao"],
+                    dt_pregao,
                     (Decimal(linha["abertura"]) / fator).quantize(Decimal("0.0001")),
                     (Decimal(linha["maxima"]) / fator).quantize(Decimal("0.0001")),
                     (Decimal(linha["minima"]) / fator).quantize(Decimal("0.0001")),
@@ -537,7 +542,8 @@ def carregar_cotacoes_b3_conciliadas(
     if sincronizar_dw:
         print("[B3 -> DW] Sincronizando modelo estrela (dw.dim_ativo, dw.dim_data, dw.fact_mercado)...")
         garantir_schema_dw()
-        sincronizar_dw_incremental()
+        filtro_dw = menor_data_carregada if (anos_recentes and not limpar_antes) else None
+        sincronizar_dw_incremental(data_minima=filtro_dw)
         resumo_dw = obter_resumo_dw()
         print(
             f"[B3 -> DW] Concluído: {resumo_dw['total_fatos_mercado']:,} fatos em dw.fact_mercado."

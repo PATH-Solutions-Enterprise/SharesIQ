@@ -215,7 +215,7 @@ code.fig, samp.fig {
   min-height: 100svh;
   display: grid;
   grid-template-columns: 42% 1fr;
-  grid-template-rows: 60px minmax(360px, 1fr) minmax(300px, 0.88fr);
+  grid-template-rows: 60px minmax(420px, 1fr) auto;
   gap: var(--board-gap);
   background: var(--bg);
 }
@@ -357,13 +357,14 @@ code.fig, samp.fig {
   transform: scale(1);
 }
 
-/* Hero Tile 3 (Bottom-Left): Warm Vellum Index Tile */
+/* Hero Tile 3 (Bottom-Left): Warm Vellum Index Tile (Compact Editorial Strip) */
 .hero-tile-ledger {
   background: var(--raised);
-  padding: 28px 32px;
+  padding: 14px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
 }
 
 .hero-ledger-note {
@@ -373,21 +374,21 @@ code.fig, samp.fig {
 }
 
 .hero-ledger-statement {
-  font-size: 22px;
-  line-height: 1.32;
+  font-size: 16px;
+  line-height: 1.38;
   color: var(--text);
-  max-width: 34ch;
+  max-width: 48ch;
 }
 
 .hero-ledger-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 14px;
   font-size: 14px;
   color: var(--muted);
 }
 
-/* Hero Tile 4 (Bottom-Right): Divided into two side-by-side statement tiles */
+/* Hero Tile 4 (Bottom-Right): Divided into two compact side-by-side statement tiles */
 .hero-tile-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -397,17 +398,18 @@ code.fig, samp.fig {
 .hero-subtile-dark {
   background: var(--text);
   color: var(--bg);
-  padding: 28px;
+  padding: 14px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .hero-subtile-dark p {
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: 16px;
+  line-height: 1.38;
   color: var(--bg);
-  max-width: 28ch;
+  max-width: 36ch;
 }
 
 .hero-subtile-dark .subtile-foot {
@@ -418,17 +420,18 @@ code.fig, samp.fig {
 .hero-subtile-accent {
   background: var(--sorrell);
   color: var(--text);
-  padding: 28px;
+  padding: 14px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .hero-subtile-accent p {
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: 16px;
+  line-height: 1.38;
   color: var(--text);
-  max-width: 28ch;
+  max-width: 36ch;
   font-weight: 500;
 }
 
@@ -1359,16 +1362,22 @@ table.editorial-ledger-table td.col-formula {
 
   .hero-board {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 60px auto auto;
+    grid-template-rows: 60px minmax(360px, 1fr) auto auto;
   }
 
   .hero-topbar {
-    grid-template-columns: 164px 1fr 196px;
+    grid-template-columns: 196px 1fr 188px;
+  }
+
+  .hero-tile-ledger,
+  .hero-tile-split {
+    grid-column: 1 / -1;
   }
 
   .tile-nav {
-    padding-left: 20px;
-    gap: 18px;
+    padding-left: 16px;
+    padding-right: 16px;
+    gap: 14px;
   }
 
   .hero-tile-title h1 {
@@ -1473,6 +1482,13 @@ table.editorial-ledger-table td.col-formula {
 
   .hero-tile-split {
     grid-template-columns: 1fr;
+  }
+
+  .hero-tile-ledger,
+  .hero-subtile-dark,
+  .hero-subtile-accent {
+    padding: 14px 16px;
+    gap: 8px;
   }
 
   .sec-about {

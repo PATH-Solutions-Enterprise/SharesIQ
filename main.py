@@ -88,6 +88,7 @@ def executar_pipeline_completo(
         forcar_download=forcar_download,
         forcar_reprocessamento=False,
         carregar_banco=True,
+        sincronizar_dw=False,
     )
 
     # ------------------------------------------------------------------
