@@ -155,6 +155,22 @@ def _construir_cli() -> argparse.ArgumentParser:
         help="executa somente as verificações SQL de qualidade e integridade do Data Warehouse",
     )
     parser.add_argument(
+        "--amostra",
+        action="store_true",
+        help="executa o ETL real de 1 ano bruto direto para o schema isolado 'dw_amostra' sem alterar 'public' ou 'dw'",
+    )
+    parser.add_argument(
+        "--ano-amostra",
+        type=int,
+        default=2025,
+        help="ano usado com --amostra (padrão: 2025)",
+    )
+    parser.add_argument(
+        "--limpar-amostra",
+        action="store_true",
+        help="esvazia o schema 'dw_amostra' (0 linhas) para demonstrar a tabela vazia no pgAdmin antes do ETL",
+    )
+    parser.add_argument(
         "--forcar-download",
         action="store_true",
         help="força novo download dos arquivos brutos nas fontes externas (B3, CVM e BCB)",
@@ -164,6 +180,18 @@ def _construir_cli() -> argparse.ArgumentParser:
 
 def main():
     args = _construir_cli().parse_args()
+
+    if args.limpar_amostra:
+        from etl.amostra_etl import preparar_schema_amostra
+
+        preparar_schema_amostra(apenas_vazio=True)
+        return
+
+    if args.amostra:
+        from etl.amostra_etl import executar_etl_amostra
+
+        executar_etl_amostra(ano=args.ano_amostra)
+        return
 
     if args.apenas_validar:
         relatorio = executar_validacao_dw(salvar_relatorio=True)
