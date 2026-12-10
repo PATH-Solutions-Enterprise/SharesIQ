@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SharesIQ · Central de Dashboards Analíticos (B3, CVM &amp; BCB)</title>
+  <meta name="description" content="Central única de Business Intelligence do SharesIQ com 5 dashboards cruzados (B3, CVM e Banco Central), granularidade anual e mensal, fundamentos corporativos e drill-down por ticker.">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/dashboard.css">
+</head>
+<body>
+  <a class="skip-link" href="#central-dashboards">Pular para a Central de Dashboards</a>
+
+  <header class="dash-topbar">
+    <a href="index.html" class="tile-logo" aria-label="Voltar para a página inicial do SharesIQ">
+      <span>SHARESIQ.</span>
+      <code>DW·BI</code>
+    </a>
+    <nav class="dash-nav" aria-label="Navegação rápida entre os 5 dashboards">
+      <a class="dash-jump-link" href="#dash-1">01. Temporal &amp; Liquidez</a>
+      <a class="dash-jump-link" href="#dash-2">02. Macro × Bolsa</a>
+      <a class="dash-jump-link" href="#dash-3">03. Setores &amp; Valor</a>
+      <a class="dash-jump-link" href="#dash-4">04. Margens &amp; Capital</a>
+      <a class="dash-jump-link" href="#dash-5">05. Raio-X Ativo</a>
+      <a class="dash-jump-link" href="#dash-metabase">Metabase</a>
+    </nav>
+    <a class="tile-action" href="index.html">
+      <span>Landing Page</span>
+      <span aria-hidden="true">←</span>
+    </a>
+  </header>
+
+  <main id="central-dashboards" class="dash-shell">
+    <!-- Cabeçalho institucional e telemetria real do DW -->
+    <section class="dash-header" aria-label="Resumo do Data Warehouse">
+      <div>
+        <h1 class="dash-title">Central de Dashboards Cruzados</h1>
+        <p class="dash-subtitle">
+          Cinco painéis interconectados sobre o Esquema Estrela (<code class="fig">schema dw</code>) com alternância de granularidade
+          <strong>Ano a Ano (2016–2026)</strong> e <strong>Mês a Mês (Jan–Dez)</strong>, comparativo setorial, estrutura de capital e drill-down por companhia.
+        </p>
+      </div>
+      <div class="dash-dw-status" id="dw-status-strip">
+        <span><code class="fig" id="st-mercado">--</code> pregões B3</span>
+        <span><code class="fig" id="st-fundamentos">--</code> balanços CVM</span>
+        <span><code class="fig" id="st-macro">--</code> dias BCB</span>
+      </div>
+    </section>
+
+    <div id="dash-alert" class="dash-alert" hidden role="alert"></div>
+
+    <!-- ================================================================
+         BARRA DE FILTROS GLOBAL SINCRONIZADA (ATUALIZA TODOS OS 5 DASHBOARDS)
+         ================================================================ -->
+    <section class="dash-global-bar" data-ui aria-label="Filtros globais da Central de Dashboards">
+      <div class="dash-filter-group">
+        <span class="dash-filter-label">Granularidade Temporal</span>
+        <div class="dash-segmented" role="group" aria-label="Alternar granularidade mensal ou anual">
+          <button type="button" class="dash-seg-btn" id="btn-gran-mensal" data-gran="mensal" aria-pressed="true">Mês a Mês</button>
+          <button type="button" class="dash-seg-btn" id="btn-gran-anual" data-gran="anual" aria-pressed="false">Ano a Ano</button>
+        </div>
+      </div>
+
+      <label class="dash-filter-field">
+        <span class="dash-filter-label">Ano de Referência</span>
+        <select id="global-ano">
+          <option value="2026">2026</option>
+          <option value="2025" selected>2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+          <option value="2021">2021</option>
+          <option value="2020">2020</option>
+          <option value="2019">2019</option>
+          <option value="2018">2018</option>
+          <option value="2017">2017</option>
+          <option value="2016">2016</option>
+        </select>
+      </label>
+
+      <label class="dash-filter-field">
+        <span class="dash-filter-label">Setor Econômico</span>
+        <select id="global-setor">
+          <option value="">Todos os setores</option>
+        </select>
+      </label>
+
+      <label class="dash-filter-field">
+        <span class="dash-filter-label">Ativo (Raio-X D5)</span>
+        <input type="text" id="global-ticker" list="lista-tickers" value="WEGE3" placeholder="Ex.: WEGE3, PETR4" autocomplete="off">
+        <datalist id="lista-tickers"></datalist>
+      </label>
+
+      <div class="dash-filter-actions">
+        <button type="button" class="ui-btn" id="btn-aplicar-global">Aplicar Filtros</button>
+        <button type="button" class="dash-btn-ghost" id="btn-limpar-global">Limpar</button>
+      </div>
+    </section>
+
+    <div class="dash-active-context" id="dash-context-strip">
+      Carregando indicadores do Data Warehouse...
+    </div>
+
+    <!-- RESUMO EXECUTIVO GLOBAL (KPIs CRUZADOS DO RECORTE ATIVO) -->
+    <section class="dash-kpi-grid dash-kpi-grid-5" aria-label="KPIs Executivos do Recorte Ativo">
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Volume Financeiro B3</span>
+        <code class="dash-kpi-val fig" id="g-kpi-volume">--</code>
+        <span class="dash-kpi-sub" id="g-kpi-ativos">-- ativos · -- empresas 3 bases</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Negócios &amp; Títulos</span>
+        <code class="dash-kpi-val fig" id="g-kpi-negocios">--</code>
+        <span class="dash-kpi-sub" id="g-kpi-titulos">-- títulos negociados</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Retorno Médio B3</span>
+        <code class="dash-kpi-val fig" id="g-kpi-retorno">--</code>
+        <span class="dash-kpi-sub" id="g-kpi-retorno-sub">Variação média no recorte</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">ROE / ROIC Médio (CVM)</span>
+        <code class="dash-kpi-val fig" id="g-kpi-roe-roic">--</code>
+        <span class="dash-kpi-sub">Rentabilidade patrimonial e operacional</span>
+      </div>
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Spread ROIC − Selic</span>
+        <code class="dash-kpi-val fig" id="g-kpi-spread">--</code>
+        <span class="dash-kpi-sub" id="g-kpi-selic-sub">Custo de oportunidade BCB: --</span>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DASHBOARD 01: DESEMPENHO, LIQUIDEZ & TENDÊNCIA TEMPORAL (B3 × CVM)
+         ================================================================ -->
+    <section id="dash-1" class="dash-panel" data-ui aria-label="Dashboard 1: Desempenho, Liquidez e Tendência Temporal">
+      <div class="dash-panel-head">
+        <div>
+          <span class="dash-badge">DASHBOARD 01 · ANÁLISE TEMPORAL &amp; LIQUIDEZ · B3 × CVM</span>
+          <h2>Desempenho, Volume &amp; Tendência Temporal do Mercado</h2>
+          <p id="d1-desc">Acompanhamento de Volume Financeiro, Negócios, Títulos e Retorno Médio com alternância Mês a Mês e Ano a Ano.</p>
+        </div>
+        <span class="dash-gran-pill" id="d1-gran-pill">Granularidade: Mensal</span>
+      </div>
+
+      <div class="dash-charts-two">
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d1-chart-vol-title">Volume Financeiro B3 (R$ bilhões)</h3>
+          </div>
+          <div id="chart-d1-volume" class="dash-chart-stage"></div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d1-chart-ret-title">Retorno Médio do Mercado (%) · Tendência</h3>
+            <div id="leg-d1-retorno"></div>
+          </div>
+          <div id="chart-d1-retorno" class="dash-chart-stage"></div>
+        </div>
+      </div>
+
+      <div class="dash-box">
+        <div class="dash-box-head">
+          <h3>Top 15 Ativos por Retorno no Recorte (clique em um ticker para abrir o Raio-X no Dashboard 5)</h3>
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Companhia</th>
+                <th>Setor</th>
+                <th class="num">Abertura</th>
+                <th class="num">Fechamento</th>
+                <th class="num">Preço Médio</th>
+                <th class="num">Retorno %</th>
+                <th class="num">Volume (R$)</th>
+                <th class="num">ROE %</th>
+                <th class="num">Spread p.p.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-d1-ativos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DASHBOARD 02: CICLOS MACROECONÔMICOS VS. RETORNO DA BOLSA (BCB × B3)
+         ================================================================ -->
+    <section id="dash-2" class="dash-panel" data-ui aria-label="Dashboard 2: Ciclos Macroeconômicos vs Retorno da Bolsa">
+      <div class="dash-panel-head">
+        <div>
+          <span class="dash-badge">DASHBOARD 02 · TENDÊNCIAS MACRO × BOLSA · BCB × B3</span>
+          <h2>Ciclos Macroeconômicos vs. Retorno da Bolsa &amp; Crédito</h2>
+          <p>Cruzamento direto entre política monetária (Selic, IPCA), câmbio (PTAX), atividade econômica (IBC-Br), crédito/inadimplência e o retorno médio das ações na B3.</p>
+        </div>
+        <span class="dash-gran-pill" id="d2-gran-pill">Granularidade: Mensal</span>
+      </div>
+
+      <div class="dash-kpi-grid dash-kpi-grid-6">
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Meta Selic</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-selic">--</code>
+          <span class="dash-kpi-sub">Taxa básica (% a.a.)</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">IPCA (Mês / Ano)</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-ipca">--</code>
+          <span class="dash-kpi-sub" id="d2-kpi-ipca-ano">Acumulado no ano: --</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Dólar PTAX</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-dolar">--</code>
+          <span class="dash-kpi-sub">Câmbio oficial BCB</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">IBC-Br</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-ibc">--</code>
+          <span class="dash-kpi-sub">Atividade econômica</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Saldo de Crédito</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-credito">--</code>
+          <span class="dash-kpi-sub">SFN (R$ trilhões)</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Inadimplência</span>
+          <code class="dash-kpi-val fig" id="d2-kpi-inad">--</code>
+          <span class="dash-kpi-sub">Carteira total (%)</span>
+        </div>
+      </div>
+
+      <div class="dash-charts-two">
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d2-chart-ciclo-title">Retorno Médio B3 (%) vs. Meta Selic (%) e IPCA (%)</h3>
+            <div id="leg-d2-ciclo"></div>
+          </div>
+          <div id="chart-d2-ciclo" class="dash-chart-stage"></div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d2-chart-cambio-title">Dólar PTAX (R$) &amp; Inadimplência (%)</h3>
+            <div id="leg-d2-cambio"></div>
+          </div>
+          <div id="chart-d2-cambio" class="dash-chart-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DASHBOARD 03: COMPARATIVO SETORIAL & CRIAÇÃO DE VALOR (B3 × CVM × BCB)
+         ================================================================ -->
+    <section id="dash-3" class="dash-panel" data-ui aria-label="Dashboard 3: Comparativo Setorial e Criação de Valor">
+      <div class="dash-panel-head">
+        <div>
+          <span class="dash-badge">DASHBOARD 03 · CATEGORIAS &amp; CRIAÇÃO DE VALOR · B3 × CVM × BCB</span>
+          <h2>Comparativo Setorial &amp; Criação de Valor Corporativo</h2>
+          <p>Compara setores econômicos cruzando liquidez de bolsa (B3), rentabilidade e margens contábeis (CVM) contra a taxa Selic média do ano (BCB). Clique em um setor para filtrar toda a Central.</p>
+        </div>
+      </div>
+
+      <div class="dash-charts-two">
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3>ROIC Setorial (%) vs. Meta Selic de Referência</h3>
+          </div>
+          <div id="chart-d3-bullet" class="dash-chart-stage dash-chart-scroll"></div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3>Volume Financeiro B3 por Setor (R$ bilhões)</h3>
+          </div>
+          <div id="chart-d3-volume" class="dash-chart-stage dash-chart-scroll"></div>
+        </div>
+      </div>
+
+      <div class="dash-box">
+        <div class="dash-box-head">
+          <h3>Matriz Comparativa por Setor Econômico (clique no setor para segmentar)</h3>
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Setor Econômico</th>
+                <th class="num">Empresas</th>
+                <th class="num">Volume B3 (R$ bi)</th>
+                <th class="num">Retorno Méd. %</th>
+                <th class="num">Receita CVM (R$ bi)</th>
+                <th class="num">Lucro CVM (R$ bi)</th>
+                <th class="num">ROE %</th>
+                <th class="num">ROIC %</th>
+                <th class="num">Marg. EBIT %</th>
+                <th class="num">Marg. Líq. %</th>
+                <th class="num">Spread ROIC−Selic</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-d3-setores"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dash-box">
+        <div class="dash-box-head">
+          <h3>Top 15 Companhias Criadoras de Valor (maior Spread ROIC − Selic no recorte)</h3>
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Companhia</th>
+                <th>Setor</th>
+                <th class="num">DFP</th>
+                <th class="num">Retorno B3 %</th>
+                <th class="num">Receita Líq.</th>
+                <th class="num">EBITDA</th>
+                <th class="num">Lucro Líq.</th>
+                <th class="num">ROE %</th>
+                <th class="num">ROIC %</th>
+                <th class="num">Spread p.p.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-d3-empresas"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DASHBOARD 04: FUNDAMENTOS CORPORATIVOS, MARGENS & ALAVANCAGEM (CVM × B3)
+         ================================================================ -->
+    <section id="dash-4" class="dash-panel" data-ui aria-label="Dashboard 4: Fundamentos Corporativos, Margens e Alavancagem">
+      <div class="dash-panel-head">
+        <div>
+          <span class="dash-badge">DASHBOARD 04 · FUNDAMENTOS &amp; ESTRUTURA DE CAPITAL · CVM × B3</span>
+          <h2>Receita, Lucratividade, Margens &amp; Alavancagem Corporativa</h2>
+          <p>Evolução histórica dos resultados contábeis consolidados (DFP/CVM) e análise de eficiência operacional, geração de caixa (EBITDA) e endividamento líquido das companhias abertas.</p>
+        </div>
+      </div>
+
+      <div class="dash-kpi-grid dash-kpi-grid-6">
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Receita Agregada</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-receita">--</code>
+          <span class="dash-kpi-sub" id="d4-kpi-emp">-- companhias DFP</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">EBITDA Agregado</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-ebitda">--</code>
+          <span class="dash-kpi-sub">Geração operacional bruta</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Lucro Líquido</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-lucro">--</code>
+          <span class="dash-kpi-sub">Resultado consolidado</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Dívida Líquida</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-divida">--</code>
+          <span class="dash-kpi-sub">Dívida bruta menos caixa</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Margens Médias</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-margens">--</code>
+          <span class="dash-kpi-sub">EBIT / Líquida (%)</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Alavancagem Média</span>
+          <code class="dash-kpi-val fig" id="d4-kpi-alav">--</code>
+          <span class="dash-kpi-sub">Dívida Líq. / EBITDA</span>
+        </div>
+      </div>
+
+      <div class="dash-charts-two">
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3>Evolução Plurianual de Receita, EBITDA e Lucro (R$ bilhões · CVM)</h3>
+            <div id="leg-d4-dre"></div>
+          </div>
+          <div id="chart-d4-dre" class="dash-chart-stage"></div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3>Evolução das Margens Médias · EBIT % vs. Líquida %</h3>
+            <div id="leg-d4-margens"></div>
+          </div>
+          <div id="chart-d4-margens" class="dash-chart-stage"></div>
+        </div>
+      </div>
+
+      <div class="dash-box">
+        <div class="dash-box-head">
+          <h3>Top 15 Companhias por Lucro Líquido, Margens e Alavancagem (clique no ticker para abrir o Raio-X)</h3>
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Companhia</th>
+                <th>Setor</th>
+                <th class="num">DFP</th>
+                <th class="num">Receita Líq.</th>
+                <th class="num">EBIT</th>
+                <th class="num">EBITDA</th>
+                <th class="num">Lucro Líq.</th>
+                <th class="num">Dívida Líq.</th>
+                <th class="num">Dív./EBITDA</th>
+                <th class="num">Marg. EBIT %</th>
+                <th class="num">Marg. Líq. %</th>
+                <th class="num">ROE %</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-d4-eficiencia"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DASHBOARD 05: RAIO-X INDIVIDUAL DE COMPANHIA & DRILL-DOWN POR TICKER
+         ================================================================ -->
+    <section id="dash-5" class="dash-panel" data-ui aria-label="Dashboard 5: Raio-X Individual de Companhia">
+      <div class="dash-panel-head">
+        <div>
+          <span class="dash-badge">DASHBOARD 05 · DRILL-DOWN DE COMPANHIA · B3 × CVM × BCB</span>
+          <h2 id="d5-titulo">Raio-X Individual: WEGE3</h2>
+          <p id="d5-subtitulo">Perfil completo, evolução de cotações (Mês a Mês ou Ano a Ano) contra a Selic/Dólar e histórico de demonstrações DFP da CVM.</p>
+        </div>
+        <div class="dash-quick-tickers" id="d5-quick-tickers" aria-label="Atalhos de ativos principais">
+          <button type="button" class="dash-chip" data-ticker="WEGE3">WEGE3</button>
+          <button type="button" class="dash-chip" data-ticker="PETR4">PETR4</button>
+          <button type="button" class="dash-chip" data-ticker="VALE3">VALE3</button>
+          <button type="button" class="dash-chip" data-ticker="ITUB4">ITUB4</button>
+          <button type="button" class="dash-chip" data-ticker="BBAS3">BBAS3</button>
+          <button type="button" class="dash-chip" data-ticker="ABEV3">ABEV3</button>
+          <button type="button" class="dash-chip" data-ticker="SUZB3">SUZB3</button>
+        </div>
+      </div>
+
+      <div class="dash-kpi-grid dash-kpi-grid-6">
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Fechamento (B3)</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-preco">--</code>
+          <span class="dash-kpi-sub" id="d5-kpi-pmedio">Preço médio: --</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Retorno no Ano</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-retorno">--</code>
+          <span class="dash-kpi-sub" id="d5-kpi-volume">Volume: --</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Receita Líquida</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-receita">--</code>
+          <span class="dash-kpi-sub" id="d5-kpi-dfp">DFP ref.: --</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Lucro Líquido</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-lucro">--</code>
+          <span class="dash-kpi-sub" id="d5-kpi-margem">Margem líq.: --</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">ROE / ROIC</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-roeroic">--</code>
+          <span class="dash-kpi-sub">Retorno sobre capital</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-label">Spread ROIC − Selic</span>
+          <code class="dash-kpi-val fig" id="d5-kpi-spread">--</code>
+          <span class="dash-kpi-sub" id="d5-kpi-alav">Dív./EBITDA: --</span>
+        </div>
+      </div>
+
+      <div class="dash-charts-two">
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d5-chart-preco-title">Evolução de Preço (Fechamento &amp; Preço Médio · R$)</h3>
+            <div id="leg-d5-preco"></div>
+          </div>
+          <div id="chart-d5-preco" class="dash-chart-stage"></div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-box-head">
+            <h3 id="d5-chart-ret-title">Retorno do Ativo (%) vs. Meta Selic (%)</h3>
+            <div id="leg-d5-ret"></div>
+          </div>
+          <div id="chart-d5-ret" class="dash-chart-stage"></div>
+        </div>
+      </div>
+
+      <div class="dash-box">
+        <div class="dash-box-head">
+          <h3>Histórico Plurianual de Fundamentos Contábeis (CVM · DFP)</h3>
+        </div>
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Ano</th>
+                <th class="num">Receita Líq.</th>
+                <th class="num">EBIT</th>
+                <th class="num">EBITDA</th>
+                <th class="num">Lucro Líq.</th>
+                <th class="num">Dívida Líq.</th>
+                <th class="num">Patrimônio Líq.</th>
+                <th class="num">ROE %</th>
+                <th class="num">ROIC %</th>
+                <th class="num">Marg. EBIT %</th>
+                <th class="num">Marg. Líq. %</th>
+                <th class="num">Spread p.p.</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-d5-fundamentos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         INTEGRAÇÃO OPCIONAL COM METABASE LOCAL (localhost:3000)
+         ================================================================ -->
+    <section id="dash-metabase" class="dash-panel dash-metabase-panel" data-ui aria-label="Integração Metabase Local">
+      <details>
+        <summary class="dash-metabase-summary">
+          <div>
+            <span class="dash-badge">BI EXTERNO OPCIONAL · METABASE OPEN SOURCE</span>
+            <h2>Embutir Dashboard do Metabase Local (<code class="fig">localhost:3000</code>)</h2>
+          </div>
+          <span class="dash-btn-ghost">Expandir / Recolher</span>
+        </summary>
+        <div class="dash-metabase-body">
+          <p class="dash-subtitle">
+            O Metabase conectado ao schema <code class="fig">dw</code> enxerga automaticamente todas as 5 views analíticas
+            (<code class="fig">vw_mercado_anual</code>, <code class="fig">vw_mercado_mensal</code>, <code class="fig">vw_fundamentos_kpis</code>,
+            <code class="fig">vw_macro_mensal</code> e <code class="fig">vw_integrado_3_bases</code>).
+            Cole abaixo o link público de qualquer painel criado no Metabase para visualizá-lo aqui.
+          </p>
+          <div class="dash-metabase-bar">
+            <input type="url" id="metabase-url-input" placeholder="http://localhost:3000/public/dashboard/SEU-ID" aria-label="URL pública do dashboard no Metabase">
+            <button type="button" class="ui-btn" id="btn-carregar-metabase">Carregar no Site</button>
+            <a class="dash-btn-ghost" href="http://localhost:3000" target="_blank" rel="noopener">Abrir Metabase ↗</a>
+          </div>
+          <div id="metabase-frame-wrap" class="dash-metabase-wrap" hidden>
+            <iframe id="metabase-iframe" title="Dashboard Metabase SharesIQ" loading="lazy"></iframe>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script src="assets/charts.js"></script>
+  <script src="assets/dashboard.js"></script>
+</body>
+</html>

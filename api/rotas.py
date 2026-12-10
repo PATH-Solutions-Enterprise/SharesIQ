@@ -165,6 +165,9 @@ def gerar_especificacao_openapi():
             "/api/dw/setores": {
                 "get": {"summary": "Agregação OLAP por setor econômico da B3 (volume financeiro, negócios, preço médio e empresas)"}
             },
+            "/api/dw/bi/central": {
+                "get": {"summary": "Central unificada de BI com os 5 dashboards cruzados (B3 x CVM x BCB), granularidade anual/mensal e raio-x por ticker"}
+            },
             "/api/dw/dimensoes/setores": {"get": {"summary": "Lista a dimensão dw.dim_setor"}},
             "/api/dw/dimensoes/empresas": {"get": {"summary": "Lista a dimensão dw.dim_empresa"}},
             "/api/dw/dimensoes/ativos": {"get": {"summary": "Lista a dimensão dw.dim_ativo"}},
@@ -645,6 +648,40 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
                 )
                 setores = [serializar_agregado_setorial_dw(s) for s in linhas]
                 return 200, {"camada": "dw.agregado_setorial", "total": len(setores), "dados": setores}
+
+            if len(sub_partes) == 3 and sub_partes[1] == "bi" and metodo == "GET":
+                painel = sub_partes[2]
+                if painel == "central":
+                    dados = dw_repository.obter_bi_central(
+                        granularidade=_param(query, "granularidade", "mensal"),
+                        ano=_param_int(query, "ano", 2025),
+                        setor=_param(query, "setor"),
+                        ticker=_param(query, "ticker", "WEGE3"),
+                    )
+                    return 200, {"camada": "dw.central_bi_5_dashboards", "dados": dados}
+                if painel == "mercado":
+                    dados = dw_repository.obter_bi_mercado(
+                        ano=_param_int(query, "ano", 2025),
+                        setor=_param(query, "setor"),
+                    )
+                    return 200, {"camada": "dw.vw_mercado_anual", "dados": dados}
+                if painel == "fundamentos":
+                    dados = dw_repository.obter_bi_fundamentos(
+                        ano=_param_int(query, "ano", 2024),
+                        setor=_param(query, "setor"),
+                    )
+                    return 200, {"camada": "dw.vw_fundamentos_kpis", "dados": dados}
+                if painel == "macro":
+                    dados = dw_repository.obter_bi_macro(
+                        ano_inicio=_param_int(query, "ano_inicio", 2016),
+                    )
+                    return 200, {"camada": "dw.vw_macro_mensal", "dados": dados}
+                if painel == "integrado":
+                    dados = dw_repository.obter_bi_integrado(
+                        ano=_param_int(query, "ano", 2024),
+                        setor=_param(query, "setor"),
+                    )
+                    return 200, {"camada": "dw.vw_integrado_3_bases", "dados": dados}
 
             if len(sub_partes) == 3 and sub_partes[1] == "dimensoes" and metodo == "GET":
                 dim = sub_partes[2]

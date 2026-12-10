@@ -2,6 +2,13 @@ from pathlib import Path
 
 from database.conexao import conectar
 
+_VIEWS_BI_VERIFICADAS = False
+
+_NOMES_MES_CURTO = {
+    1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr", 5: "Mai", 6: "Jun",
+    7: "Jul", 8: "Ago", 9: "Set", 10: "Out", 11: "Nov", 12: "Dez",
+}
+
 
 def schema_dw_existe():
     """Verifica se o schema dimensional dw e a tabela fact_mercado já foram criados."""
@@ -346,6 +353,16 @@ def sincronizar_dw_incremental(data_minima=None):
                           AND COALESCE(fd.data_pagamento_id, -1) = COALESCE(CAST(TO_CHAR(d.data_pagamento, 'YYYYMMDD') AS INTEGER), -1)
                     )
                 """)
+
+            # 9. Atualiza Materialized Views de BI (se existirem)
+            cursor.execute("""
+                SELECT matviewname
+                FROM pg_matviews
+                WHERE schemaname = 'dw'
+                  AND matviewname IN ('mv_mercado_anual', 'mv_mercado_mensal')
+            """)
+            for (mv_nome,) in cursor.fetchall():
+                cursor.execute(f"REFRESH MATERIALIZED VIEW dw.{mv_nome}")
 
         conexao.commit()
         return linhas_afetadas
@@ -836,5 +853,1213 @@ def listar_dim_datas(ano=None, limite=252):
                 LIMIT %s
             """, params)
             return cursor.fetchall()
+    finally:
+        conexao.close()
+
+
+def garantir_views_bi(forcar=False):
+    """Aplica dw/views_bi.sql no schema dw (5 views analíticas + 2 materialized views)."""
+    global _VIEWS_BI_VERIFICADAS
+    if _VIEWS_BI_VERIFICADAS and not forcar:
+        return True
+    if not schema_dw_existe():
+        return False
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            if not forcar:
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM information_schema.views
+                    WHERE table_schema = 'dw'
+                      AND table_name IN (
+                          'vw_mercado_anual', 'vw_mercado_mensal',
+                          'vw_fundamentos_kpis', 'vw_macro_mensal',
+                          'vw_integrado_3_bases'
+                      )
+                """)
+                views_ok = cursor.fetchone()[0] == 5
+                cursor.execute("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = 'dw'
+                          AND table_name = 'vw_integrado_3_bases'
+                          AND column_name = 'divida_liq_ebitda'
+                    )
+                """)
+                col_ok = cursor.fetchone()[0]
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM pg_matviews
+                    WHERE schemaname = 'dw'
+                      AND matviewname IN ('mv_mercado_anual', 'mv_mercado_mensal')
+                """)
+                mvs_ok = cursor.fetchone()[0] == 2
+                if views_ok and col_ok and mvs_ok:
+                    _VIEWS_BI_VERIFICADAS = True
+                    return True
+
+            caminho_sql = Path(__file__).resolve().parent.parent / "dw" / "views_bi.sql"
+            if not caminho_sql.exists():
+                return False
+
+            script_sql = caminho_sql.read_text(encoding="utf-8")
+            cursor.execute(script_sql)
+        conexao.commit()
+        _VIEWS_BI_VERIFICADAS = True
+        return True
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
+
+
+def obter_bi_mercado(ano=2025, setor=None):
+    """Retorna KPIs e séries agregadas do Dashboard de Mercado & Liquidez (B3)."""
+    garantir_views_bi()
+    ano_int = int(ano or 2025)
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            filtro_setor = "AND UPPER(setor) LIKE UPPER(%s)" if setor else ""
+            params_ano = (ano_int, f"%{setor.strip()}%") if setor else (ano_int,)
+
+            cursor.execute(f"""
+                SELECT
+                    COUNT(DISTINCT ticker),
+                    COALESCE(SUM(volume_financeiro_total), 0),
+                    COALESCE(SUM(quantidade_negocios_total), 0),
+                    COALESCE(SUM(titulos_negociados_total), 0),
+                    ROUND(AVG(retorno_acumulado_pct) FILTER (
+                        WHERE pregoes >= 100 AND retorno_acumulado_pct BETWEEN -90 AND 400
+                    ), 2)
+                FROM dw.vw_mercado_anual
+                WHERE ano = %s {filtro_setor}
+            """, params_ano)
+            tot_atv, vol_tot, neg_tot, tit_tot, ret_med = cursor.fetchone()
+
+            cursor.execute(f"""
+                SELECT
+                    ticker,
+                    nome_razao_social,
+                    setor,
+                    preco_inicial,
+                    preco_final,
+                    preco_medio_ano,
+                    retorno_acumulado_pct,
+                    volume_financeiro_total,
+                    quantidade_negocios_total,
+                    titulos_negociados_total
+                FROM dw.vw_mercado_anual
+                WHERE ano = %s
+                  AND pregoes >= 100
+                  AND volume_financeiro_total >= 200000000
+                  {filtro_setor}
+                ORDER BY retorno_acumulado_pct DESC NULLS LAST
+                LIMIT 15
+            """, params_ano)
+            top_retorno = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "preco_inicial": r[3],
+                    "preco_final": r[4],
+                    "preco_medio": r[5],
+                    "retorno_pct": r[6],
+                    "volume": r[7],
+                    "negocios": r[8],
+                    "titulos": r[9],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            cursor.execute("""
+                SELECT
+                    setor,
+                    COUNT(DISTINCT ticker) AS qtd_ativos,
+                    ROUND(SUM(volume_financeiro_total) / 1e9, 2) AS vol_bi,
+                    SUM(quantidade_negocios_total) AS negocios,
+                    ROUND(AVG(retorno_acumulado_pct) FILTER (
+                        WHERE pregoes >= 100 AND retorno_acumulado_pct BETWEEN -90 AND 400
+                    ), 2) AS ret_med
+                FROM dw.vw_mercado_anual
+                WHERE ano = %s
+                GROUP BY setor
+                ORDER BY vol_bi DESC NULLS LAST
+                LIMIT 10
+            """, (ano_int,))
+            por_setor = [
+                {
+                    "setor": r[0],
+                    "qtd_ativos": r[1],
+                    "volume_bi": r[2],
+                    "negocios": r[3],
+                    "retorno_medio_pct": r[4],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            cursor.execute("""
+                SELECT
+                    ano,
+                    ROUND(SUM(volume_financeiro_total) / 1e12, 3) AS vol_tri,
+                    SUM(quantidade_negocios_total) AS negocios,
+                    COUNT(DISTINCT ticker) AS ativos
+                FROM dw.vw_mercado_anual
+                GROUP BY ano
+                ORDER BY ano ASC
+            """)
+            evolucao_anual = [
+                {
+                    "ano": r[0],
+                    "volume_tri": r[1],
+                    "negocios": r[2],
+                    "ativos": r[3],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            return {
+                "ano": ano_int,
+                "kpis": {
+                    "ativos_negociados": tot_atv or 0,
+                    "volume_financeiro_total": vol_tot,
+                    "quantidade_negocios_total": neg_tot or 0,
+                    "titulos_negociados_total": tit_tot or 0,
+                    "retorno_medio_pct": ret_med,
+                },
+                "top_retorno": top_retorno,
+                "por_setor": por_setor,
+                "evolucao_anual": evolucao_anual,
+            }
+    finally:
+        conexao.close()
+
+
+def obter_bi_fundamentos(ano=2024, setor=None):
+    """Retorna KPIs e rankings do Dashboard de Fundamentos Contábeis (CVM)."""
+    garantir_views_bi()
+    ano_int = int(ano or 2024)
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            filtro_setor = "AND UPPER(setor) LIKE UPPER(%s)" if setor else ""
+            params_ano = (ano_int, f"%{setor.strip()}%") if setor else (ano_int,)
+
+            cursor.execute(f"""
+                SELECT
+                    COUNT(DISTINCT empresa_id),
+                    COALESCE(SUM(receita_liquida), 0),
+                    COALESCE(SUM(ebitda), 0),
+                    COALESCE(SUM(lucro_liquido), 0),
+                    ROUND(AVG(roe_pct) FILTER (WHERE roe_pct BETWEEN -50 AND 100), 2),
+                    ROUND(AVG(roic_pct) FILTER (WHERE roic_pct BETWEEN -50 AND 100), 2),
+                    ROUND(AVG(margem_liquida_pct) FILTER (WHERE margem_liquida_pct BETWEEN -50 AND 100), 2)
+                FROM dw.vw_fundamentos_kpis
+                WHERE ano = %s {filtro_setor}
+            """, params_ano)
+            qtd_emp, rec_tot, ebitda_tot, luc_tot, roe_med, roic_med, mg_med = cursor.fetchone()
+
+            cursor.execute(f"""
+                SELECT
+                    nome_razao_social,
+                    cnpj,
+                    setor,
+                    receita_liquida,
+                    ebit,
+                    ebitda,
+                    lucro_liquido,
+                    divida_liquida,
+                    roe_pct,
+                    roic_pct,
+                    margem_ebit_pct,
+                    margem_liquida_pct
+                FROM dw.vw_fundamentos_kpis
+                WHERE ano = %s
+                  AND patrimonio_liquido > 0
+                  {filtro_setor}
+                ORDER BY lucro_liquido DESC NULLS LAST
+                LIMIT 20
+            """, params_ano)
+            top_empresas = [
+                {
+                    "empresa": r[0],
+                    "cnpj": r[1],
+                    "setor": r[2],
+                    "receita_liquida": r[3],
+                    "ebit": r[4],
+                    "ebitda": r[5],
+                    "lucro_liquido": r[6],
+                    "divida_liquida": r[7],
+                    "roe_pct": r[8],
+                    "roic_pct": r[9],
+                    "margem_ebit_pct": r[10],
+                    "margem_liquida_pct": r[11],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            cursor.execute("""
+                SELECT
+                    setor,
+                    COUNT(DISTINCT empresa_id) AS qtd,
+                    ROUND(AVG(roe_pct) FILTER (WHERE roe_pct BETWEEN -50 AND 100), 2) AS roe_med,
+                    ROUND(AVG(roic_pct) FILTER (WHERE roic_pct BETWEEN -50 AND 100), 2) AS roic_med,
+                    ROUND(AVG(margem_liquida_pct) FILTER (WHERE margem_liquida_pct BETWEEN -50 AND 100), 2) AS mg_med
+                FROM dw.vw_fundamentos_kpis
+                WHERE ano = %s
+                GROUP BY setor
+                HAVING COUNT(DISTINCT empresa_id) >= 3
+                ORDER BY roe_med DESC NULLS LAST
+                LIMIT 10
+            """, (ano_int,))
+            por_setor = [
+                {
+                    "setor": r[0],
+                    "qtd_empresas": r[1],
+                    "roe_medio_pct": r[2],
+                    "roic_medio_pct": r[3],
+                    "margem_liquida_media_pct": r[4],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            return {
+                "ano": ano_int,
+                "kpis": {
+                    "empresas_analisadas": qtd_emp or 0,
+                    "receita_agregada": rec_tot,
+                    "ebitda_agregado": ebitda_tot,
+                    "lucro_agregado": luc_tot,
+                    "roe_medio_pct": roe_med,
+                    "roic_medio_pct": roic_med,
+                    "margem_liquida_media_pct": mg_med,
+                },
+                "top_empresas": top_empresas,
+                "por_setor": por_setor,
+            }
+    finally:
+        conexao.close()
+
+
+def obter_bi_macro(ano_inicio=2016):
+    """Retorna KPIs atuais e séries mensais consolidadas do Dashboard Macroeconômico (BCB)."""
+    garantir_views_bi()
+    ano_ini = int(ano_inicio or 2016)
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    ano,
+                    mes,
+                    ano_mes,
+                    selic_media_pct,
+                    ipca_mensal_pct,
+                    dolar_ptax_medio,
+                    ibc_br,
+                    saldo_credito_mi,
+                    inadimplencia_pct
+                FROM dw.vw_macro_mensal
+                WHERE ano >= %s
+                ORDER BY ano ASC, mes ASC
+            """, (ano_ini,))
+            serie = [
+                {
+                    "ano": r[0],
+                    "mes": r[1],
+                    "ano_mes": r[2],
+                    "selic": r[3],
+                    "ipca": r[4],
+                    "dolar": r[5],
+                    "ibc_br": r[6],
+                    "saldo_credito_mi": r[7],
+                    "inadimplencia": r[8],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            def ultimo_val(campo):
+                for item in reversed(serie):
+                    if item[campo] is not None:
+                        return item[campo]
+                return None
+
+            return {
+                "ano_inicio": ano_ini,
+                "kpis_atuais": {
+                    "selic_meta": ultimo_val("selic"),
+                    "ipca_mensal": ultimo_val("ipca"),
+                    "dolar_ptax": ultimo_val("dolar"),
+                    "ibc_br": ultimo_val("ibc_br"),
+                    "saldo_credito_mi": ultimo_val("saldo_credito_mi"),
+                    "inadimplencia": ultimo_val("inadimplencia"),
+                },
+                "serie_mensal": serie,
+            }
+    finally:
+        conexao.close()
+
+
+def obter_bi_integrado(ano=2024, setor=None):
+    """Retorna cruzamento completo B3 x CVM x BCB (ciclos macro vs. bolsa e destaques 3 bases)."""
+    garantir_views_bi()
+    ano_int = int(ano or 2024)
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    ano,
+                    ROUND(AVG(retorno_acumulado_pct) FILTER (
+                        WHERE volume_financeiro_total >= 200000000
+                          AND retorno_acumulado_pct BETWEEN -90 AND 300
+                    ), 2) AS retorno_medio_bolsa,
+                    MAX(selic_media_ano_pct) AS selic_media,
+                    MAX(ipca_acumulado_ano_pct) AS ipca_acum,
+                    MAX(dolar_medio_ano) AS dolar_medio
+                FROM dw.vw_integrado_3_bases
+                GROUP BY ano
+                ORDER BY ano ASC
+            """)
+            ciclos = [
+                {
+                    "ano": r[0],
+                    "retorno_medio_bolsa_pct": r[1],
+                    "selic_media_pct": r[2],
+                    "ipca_acumulado_pct": r[3],
+                    "dolar_medio": r[4],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            filtro_setor = "AND UPPER(setor) LIKE UPPER(%s)" if setor else ""
+            params = (ano_int, f"%{setor.strip()}%") if setor else (ano_int,)
+            cursor.execute(f"""
+                SELECT
+                    ticker,
+                    nome_razao_social,
+                    setor,
+                    preco_final,
+                    retorno_acumulado_pct,
+                    lucro_liquido,
+                    roe_pct,
+                    roic_pct,
+                    margem_liquida_pct,
+                    selic_media_ano_pct,
+                    spread_roic_selic_pp
+                FROM dw.vw_integrado_3_bases
+                WHERE ano = %s
+                  AND lucro_liquido IS NOT NULL
+                  AND roe_pct IS NOT NULL
+                  AND volume_financeiro_total >= 200000000
+                  {filtro_setor}
+                ORDER BY spread_roic_selic_pp DESC NULLS LAST
+                LIMIT 20
+            """, params)
+            destaques = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "preco_final": r[3],
+                    "retorno_pct": r[4],
+                    "lucro_liquido": r[5],
+                    "roe_pct": r[6],
+                    "roic_pct": r[7],
+                    "margem_liquida_pct": r[8],
+                    "selic_media_pct": r[9],
+                    "spread_roic_selic_pp": r[10],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            return {
+                "ano": ano_int,
+                "ciclos_anuais": ciclos,
+                "destaques_3_bases": destaques,
+            }
+    finally:
+        conexao.close()
+
+
+def obter_bi_central(
+    granularidade="mensal",
+    ano=2025,
+    setor=None,
+    ticker="WEGE3",
+):
+    """Retorna em uma única chamada o payload completo da Central de Dashboards (5 painéis cruzados)
+    com suporte a granularidade Anual (2016-2026) e Mensal (Jan-Dez do ano selecionado),
+    filtros globais (ano, setor, ticker), fundamentos/alavancagem e raio-x de companhia."""
+    garantir_views_bi()
+
+    gran = "anual" if str(granularidade or "").strip().lower() == "anual" else "mensal"
+    ano_int = int(ano or 2025)
+    setor_limpo = setor.strip() if setor and setor.strip() else None
+    ticker_limpo = ticker.strip().upper() if ticker and ticker.strip() else "WEGE3"
+
+    def _conds_filtros(alias="", incluir_setor=True):
+        pref = f"{alias}." if alias else ""
+        if incluir_setor and setor_limpo:
+            return f" AND UPPER({pref}setor) = UPPER(%s)", [setor_limpo]
+        return "", []
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            # --------------------------------------------------------
+            # 0. METADADOS E FILTROS DISPONÍVEIS
+            # --------------------------------------------------------
+            cursor.execute("""
+                SELECT DISTINCT dd.ano
+                FROM dw.fact_mercado fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                ORDER BY dd.ano DESC
+            """)
+            anos_disp = [r[0] for r in cursor.fetchall()]
+
+            cursor.execute("""
+                SELECT DISTINCT COALESCE(ds.setor, 'Não Classificado') AS setor
+                FROM dw.dim_empresa de
+                JOIN dw.dim_ativo da ON da.empresa_id = de.empresa_id
+                LEFT JOIN dw.dim_setor ds ON ds.setor_id = de.setor_id
+                ORDER BY setor ASC
+            """)
+            setores_disp = [r[0] for r in cursor.fetchall()]
+
+            cursor.execute("""
+                SELECT
+                    ticker,
+                    nome_razao_social,
+                    setor,
+                    ROUND(volume_financeiro_total / 1e6, 2) AS vol_mi
+                FROM dw.vw_mercado_anual
+                WHERE ano = %s
+                ORDER BY volume_financeiro_total DESC NULLS LAST
+                LIMIT 120
+            """, (ano_int,))
+            tickers_disp = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "volume_mi": r[3],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            # --------------------------------------------------------
+            # 1. RESUMO GLOBAL DO RECORTE ATIVO (3 BASES CRUZADAS)
+            # --------------------------------------------------------
+            where_sf, params_sf = _conds_filtros()
+            cursor.execute(f"""
+                SELECT
+                    COUNT(DISTINCT ticker)                                             AS ativos,
+                    COUNT(DISTINCT empresa_id) FILTER (WHERE receita_liquida IS NOT NULL) AS emp_3_bases,
+                    COALESCE(SUM(volume_financeiro_total), 0)                          AS vol_total,
+                    COALESCE(SUM(quantidade_negocios_total), 0)                        AS neg_total,
+                    COALESCE(SUM(titulos_negociados_total), 0)                         AS tit_total,
+                    ROUND(AVG(retorno_acumulado_pct) FILTER (
+                        WHERE pregoes >= 15 AND retorno_acumulado_pct BETWEEN -90 AND 500
+                    ), 2)                                                              AS ret_med,
+                    ROUND(AVG(roe_pct) FILTER (WHERE roe_pct BETWEEN -50 AND 100), 2)  AS roe_med,
+                    ROUND(AVG(roic_pct) FILTER (WHERE roic_pct BETWEEN -50 AND 100), 2) AS roic_med,
+                    ROUND(AVG(spread_roic_selic_pp) FILTER (
+                        WHERE spread_roic_selic_pp BETWEEN -60 AND 100
+                    ), 2)                                                              AS spread_med,
+                    MAX(selic_media_ano_pct)                                           AS selic_ano,
+                    MAX(ipca_acumulado_ano_pct)                                        AS ipca_ano,
+                    MAX(dolar_medio_ano)                                               AS dolar_ano
+                FROM dw.vw_integrado_3_bases
+                WHERE ano = %s {where_sf}
+            """, [ano_int] + params_sf)
+            rg = cursor.fetchone()
+            resumo_global = {
+                "ativos_filtrados": rg[0] or 0,
+                "empresas_3_bases": rg[1] or 0,
+                "volume_total": rg[2],
+                "negocios_total": rg[3] or 0,
+                "titulos_total": rg[4] or 0,
+                "retorno_medio_pct": rg[5],
+                "roe_medio_pct": rg[6],
+                "roic_medio_pct": rg[7],
+                "spread_medio_pp": rg[8],
+                "selic_media_pct": rg[9],
+                "ipca_acumulado_pct": rg[10],
+                "dolar_medio": rg[11],
+            }
+
+            # --------------------------------------------------------
+            # DASHBOARD 1: DESEMPENHO, LIQUIDEZ & TENDÊNCIA TEMPORAL (B3 x BCB)
+            # --------------------------------------------------------
+            if gran == "mensal":
+                cursor.execute(f"""
+                    SELECT
+                        ano,
+                        mes,
+                        ano_mes,
+                        ROUND(COALESCE(SUM(volume_financeiro_mes), 0) / 1e9, 2) AS vol_bi,
+                        ROUND(COALESCE(SUM(quantidade_negocios_mes), 0) / 1e6, 2) AS neg_mi,
+                        ROUND(COALESCE(SUM(titulos_negociados_mes), 0) / 1e9, 2) AS tit_bi,
+                        ROUND(AVG(retorno_mensal_pct) FILTER (
+                            WHERE pregoes >= 5 AND retorno_mensal_pct BETWEEN -70 AND 150
+                        ), 2) AS ret_med,
+                        COUNT(DISTINCT ticker) AS ativos
+                    FROM dw.vw_mercado_mensal
+                    WHERE ano = %s {where_sf}
+                    GROUP BY ano, mes, ano_mes
+                    ORDER BY ano ASC, mes ASC
+                """, [ano_int] + params_sf)
+                serie_d1 = [
+                    {
+                        "periodo": f"{_NOMES_MES_CURTO.get(r[1], str(r[1]))}/{str(r[0])[-2:]}",
+                        "ano": r[0],
+                        "mes": r[1],
+                        "ano_mes": r[2],
+                        "volume_bi": r[3],
+                        "negocios_mi": r[4],
+                        "titulos_bi": r[5],
+                        "retorno_medio_pct": r[6],
+                        "ativos": r[7],
+                    }
+                    for r in cursor.fetchall()
+                ]
+            else:
+                where_sf_only = ("WHERE " + where_sf[5:]) if where_sf else ""
+                cursor.execute(f"""
+                    SELECT
+                        ano,
+                        ROUND(COALESCE(SUM(volume_financeiro_total), 0) / 1e9, 2) AS vol_bi,
+                        ROUND(COALESCE(SUM(quantidade_negocios_total), 0) / 1e6, 2) AS neg_mi,
+                        ROUND(COALESCE(SUM(titulos_negociados_total), 0) / 1e9, 2) AS tit_bi,
+                        ROUND(AVG(retorno_acumulado_pct) FILTER (
+                            WHERE pregoes >= 15 AND retorno_acumulado_pct BETWEEN -90 AND 400
+                        ), 2) AS ret_med,
+                        COUNT(DISTINCT ticker) AS ativos
+                    FROM dw.vw_mercado_anual
+                    {where_sf_only}
+                    GROUP BY ano
+                    ORDER BY ano ASC
+                """, params_sf)
+                serie_d1 = [
+                    {
+                        "periodo": str(r[0]),
+                        "ano": r[0],
+                        "mes": None,
+                        "ano_mes": str(r[0]),
+                        "volume_bi": r[1],
+                        "negocios_mi": r[2],
+                        "titulos_bi": r[3],
+                        "retorno_medio_pct": r[4],
+                        "ativos": r[5],
+                    }
+                    for r in cursor.fetchall()
+                ]
+
+            cursor.execute(f"""
+                SELECT
+                    ticker,
+                    nome_razao_social,
+                    setor,
+                    preco_inicial,
+                    preco_final,
+                    preco_medio_ano,
+                    retorno_acumulado_pct,
+                    volume_financeiro_total,
+                    quantidade_negocios_total,
+                    titulos_negociados_total,
+                    roe_pct,
+                    spread_roic_selic_pp
+                FROM dw.vw_integrado_3_bases
+                WHERE ano = %s
+                  AND pregoes >= 15
+                  AND retorno_acumulado_pct BETWEEN -90 AND 500
+                  {where_sf}
+                ORDER BY
+                    CASE WHEN volume_financeiro_total >= 50000000 THEN 0 ELSE 1 END,
+                    retorno_acumulado_pct DESC NULLS LAST
+                LIMIT 15
+            """, [ano_int] + params_sf)
+            top_d1 = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "preco_inicial": r[3],
+                    "preco_final": r[4],
+                    "preco_medio": r[5],
+                    "retorno_pct": r[6],
+                    "volume": r[7],
+                    "negocios": r[8],
+                    "titulos": r[9],
+                    "roe_pct": r[10],
+                    "spread_roic_selic_pp": r[11],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            # --------------------------------------------------------
+            # DASHBOARD 2: CICLOS MACROECONÔMICOS VS. RETORNO DA BOLSA (BCB x B3)
+            # --------------------------------------------------------
+            cursor.execute("""
+                SELECT
+                    ano, mes, ano_mes,
+                    selic_media_pct, ipca_mensal_pct, dolar_ptax_medio,
+                    ibc_br, saldo_credito_mi, inadimplencia_pct
+                FROM dw.vw_macro_mensal
+                WHERE ano = %s
+                ORDER BY mes ASC
+            """, (ano_int,))
+            macro_meses_ano = cursor.fetchall()
+            if not macro_meses_ano:
+                cursor.execute("""
+                    SELECT
+                        ano, mes, ano_mes,
+                        selic_media_pct, ipca_mensal_pct, dolar_ptax_medio,
+                        ibc_br, saldo_credito_mi, inadimplencia_pct
+                    FROM dw.vw_macro_mensal
+                    ORDER BY ano DESC, mes DESC
+                    LIMIT 12
+                """)
+                macro_meses_ano = list(reversed(cursor.fetchall()))
+
+            def _ult_col(rows, idx):
+                for row in reversed(rows):
+                    if row[idx] is not None:
+                        return row[idx]
+                return None
+
+            ipca_vals = [r[4] for r in macro_meses_ano if r[4] is not None]
+            kpis_macro = {
+                "selic_atual": _ult_col(macro_meses_ano, 3),
+                "ipca_mensal": _ult_col(macro_meses_ano, 4),
+                "ipca_acumulado_ano": round(sum(ipca_vals), 2) if ipca_vals else None,
+                "dolar_ptax": _ult_col(macro_meses_ano, 5),
+                "ibc_br": _ult_col(macro_meses_ano, 6),
+                "saldo_credito_mi": _ult_col(macro_meses_ano, 7),
+                "inadimplencia_pct": _ult_col(macro_meses_ano, 8),
+            }
+
+            if gran == "mensal":
+                cursor.execute(f"""
+                    WITH b3_m AS (
+                        SELECT
+                            ano,
+                            mes,
+                            ROUND(AVG(retorno_mensal_pct) FILTER (
+                                WHERE pregoes >= 5 AND retorno_mensal_pct BETWEEN -70 AND 150
+                            ), 2) AS retorno_b3_pct
+                        FROM dw.vw_mercado_mensal
+                        WHERE ano = %s {where_sf}
+                        GROUP BY ano, mes
+                    )
+                    SELECT
+                        mac.ano,
+                        mac.mes,
+                        mac.ano_mes,
+                        b3.retorno_b3_pct,
+                        mac.selic_media_pct,
+                        mac.ipca_mensal_pct,
+                        mac.dolar_ptax_medio,
+                        mac.ibc_br,
+                        mac.saldo_credito_mi,
+                        mac.inadimplencia_pct
+                    FROM dw.vw_macro_mensal mac
+                    LEFT JOIN b3_m b3 ON b3.ano = mac.ano AND b3.mes = mac.mes
+                    WHERE mac.ano = %s
+                    ORDER BY mac.mes ASC
+                """, [ano_int] + params_sf + [ano_int])
+                serie_d2 = [
+                    {
+                        "periodo": f"{_NOMES_MES_CURTO.get(r[1], str(r[1]))}/{str(r[0])[-2:]}",
+                        "ano": r[0],
+                        "mes": r[1],
+                        "retorno_b3_pct": r[3],
+                        "selic_pct": r[4],
+                        "ipca_pct": r[5],
+                        "dolar_ptax": r[6],
+                        "ibc_br": r[7],
+                        "saldo_credito_mi": r[8],
+                        "inadimplencia_pct": r[9],
+                    }
+                    for r in cursor.fetchall()
+                ]
+            else:
+                where_sf_only = ("WHERE " + where_sf[5:]) if where_sf else ""
+                cursor.execute(f"""
+                    WITH b3_a AS (
+                        SELECT
+                            ano,
+                            ROUND(AVG(retorno_acumulado_pct) FILTER (
+                                WHERE pregoes >= 15 AND retorno_acumulado_pct BETWEEN -90 AND 400
+                            ), 2) AS retorno_b3_pct
+                        FROM dw.vw_mercado_anual
+                        {where_sf_only}
+                        GROUP BY ano
+                    ),
+                    mac_a AS (
+                        SELECT
+                            ano,
+                            ROUND(AVG(selic_media_pct), 2) AS selic_pct,
+                            ROUND(SUM(ipca_mensal_pct), 2) AS ipca_pct,
+                            ROUND(AVG(dolar_ptax_medio), 4) AS dolar_ptax,
+                            ROUND(AVG(ibc_br), 2) AS ibc_br,
+                            ROUND(MAX(saldo_credito_mi), 2) AS saldo_credito_mi,
+                            ROUND(AVG(inadimplencia_pct), 2) AS inadimplencia_pct
+                        FROM dw.vw_macro_mensal
+                        GROUP BY ano
+                    )
+                    SELECT
+                        mac.ano,
+                        b3.retorno_b3_pct,
+                        mac.selic_pct,
+                        mac.ipca_pct,
+                        mac.dolar_ptax,
+                        mac.ibc_br,
+                        mac.saldo_credito_mi,
+                        mac.inadimplencia_pct
+                    FROM mac_a mac
+                    LEFT JOIN b3_a b3 ON b3.ano = mac.ano
+                    ORDER BY mac.ano ASC
+                """, params_sf)
+                serie_d2 = [
+                    {
+                        "periodo": str(r[0]),
+                        "ano": r[0],
+                        "mes": None,
+                        "retorno_b3_pct": r[1],
+                        "selic_pct": r[2],
+                        "ipca_pct": r[3],
+                        "dolar_ptax": r[4],
+                        "ibc_br": r[5],
+                        "saldo_credito_mi": r[6],
+                        "inadimplencia_pct": r[7],
+                    }
+                    for r in cursor.fetchall()
+                ]
+
+            # --------------------------------------------------------
+            # DASHBOARD 3: COMPARATIVO SETORIAL & CRIAÇÃO DE VALOR (B3 x CVM x BCB)
+            # --------------------------------------------------------
+            cursor.execute("""
+                SELECT
+                    setor,
+                    COUNT(DISTINCT empresa_id) AS qtd_empresas,
+                    COUNT(DISTINCT ticker) AS qtd_ativos,
+                    ROUND(COALESCE(SUM(volume_financeiro_total), 0) / 1e9, 2) AS volume_b3_bi,
+                    ROUND(AVG(retorno_acumulado_pct) FILTER (
+                        WHERE pregoes >= 15 AND retorno_acumulado_pct BETWEEN -90 AND 400
+                    ), 2) AS retorno_medio_pct,
+                    ROUND(COALESCE(SUM(receita_liquida), 0) / 1e9, 2) AS receita_cvm_bi,
+                    ROUND(COALESCE(SUM(lucro_liquido), 0) / 1e9, 2) AS lucro_cvm_bi,
+                    ROUND(AVG(roe_pct) FILTER (WHERE roe_pct BETWEEN -50 AND 100), 2) AS roe_med,
+                    ROUND(AVG(roic_pct) FILTER (WHERE roic_pct BETWEEN -50 AND 100), 2) AS roic_med,
+                    ROUND(AVG(margem_ebit_pct) FILTER (WHERE margem_ebit_pct BETWEEN -50 AND 100), 2) AS mg_ebit_med,
+                    ROUND(AVG(margem_liquida_pct) FILTER (WHERE margem_liquida_pct BETWEEN -50 AND 100), 2) AS mg_liq_med,
+                    ROUND(AVG(spread_roic_selic_pp) FILTER (WHERE spread_roic_selic_pp BETWEEN -60 AND 100), 2) AS spread_med
+                FROM dw.vw_integrado_3_bases
+                WHERE ano = %s
+                GROUP BY setor
+                ORDER BY volume_b3_bi DESC NULLS LAST
+                LIMIT 12
+            """, (ano_int,))
+            ranking_setores = [
+                {
+                    "setor": r[0],
+                    "qtd_empresas": r[1],
+                    "qtd_ativos": r[2],
+                    "volume_b3_bi": r[3],
+                    "retorno_medio_pct": r[4],
+                    "receita_cvm_bi": r[5],
+                    "lucro_cvm_bi": r[6],
+                    "roe_medio_pct": r[7],
+                    "roic_medio_pct": r[8],
+                    "margem_ebit_media_pct": r[9],
+                    "margem_liquida_media_pct": r[10],
+                    "spread_roic_selic_pp": r[11],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            cursor.execute(f"""
+                SELECT
+                    ticker,
+                    nome_razao_social,
+                    setor,
+                    ano_fundamento,
+                    preco_final,
+                    retorno_acumulado_pct,
+                    receita_liquida,
+                    ebitda,
+                    lucro_liquido,
+                    divida_liquida,
+                    roe_pct,
+                    roic_pct,
+                    margem_ebit_pct,
+                    margem_liquida_pct,
+                    spread_roic_selic_pp
+                FROM dw.vw_integrado_3_bases
+                WHERE ano = %s
+                  AND lucro_liquido IS NOT NULL
+                  AND roe_pct IS NOT NULL
+                  AND roe_pct BETWEEN -50 AND 120
+                  {where_sf}
+                ORDER BY
+                    CASE WHEN volume_financeiro_total >= 50000000 THEN 0 ELSE 1 END,
+                    spread_roic_selic_pp DESC NULLS LAST
+                LIMIT 15
+            """, [ano_int] + params_sf)
+            top_criacao_valor = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "ano_fundamento": r[3],
+                    "preco_final": r[4],
+                    "retorno_pct": r[5],
+                    "receita_liquida": r[6],
+                    "ebitda": r[7],
+                    "lucro_liquido": r[8],
+                    "divida_liquida": r[9],
+                    "roe_pct": r[10],
+                    "roic_pct": r[11],
+                    "margem_ebit_pct": r[12],
+                    "margem_liquida_pct": r[13],
+                    "spread_roic_selic_pp": r[14],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            # --------------------------------------------------------
+            # DASHBOARD 4: FUNDAMENTOS CORPORATIVOS, MARGENS & ALAVANCAGEM (CVM x B3)
+            # --------------------------------------------------------
+            cursor.execute(f"""
+                SELECT
+                    COUNT(DISTINCT empresa_id)                                              AS empresas_dfp,
+                    COALESCE(SUM(receita_liquida), 0)                                       AS receita_total,
+                    COALESCE(SUM(ebitda), 0)                                                AS ebitda_total,
+                    COALESCE(SUM(lucro_liquido), 0)                                         AS lucro_total,
+                    COALESCE(SUM(divida_liquida), 0)                                        AS divida_liq_total,
+                    ROUND(AVG(margem_ebit_pct) FILTER (
+                        WHERE margem_ebit_pct BETWEEN -50 AND 100
+                    ), 2)                                                                   AS mg_ebit_med,
+                    ROUND(AVG(margem_liquida_pct) FILTER (
+                        WHERE margem_liquida_pct BETWEEN -50 AND 100
+                    ), 2)                                                                   AS mg_liq_med,
+                    ROUND(AVG(divida_liq_ebitda) FILTER (
+                        WHERE divida_liq_ebitda BETWEEN -5 AND 15
+                    ), 2)                                                                   AS alavancagem_med
+                FROM (
+                    SELECT DISTINCT ON (empresa_id)
+                        empresa_id, receita_liquida, ebitda, lucro_liquido,
+                        divida_liquida, margem_ebit_pct, margem_liquida_pct, divida_liq_ebitda
+                    FROM dw.vw_integrado_3_bases
+                    WHERE ano = %s AND receita_liquida IS NOT NULL {where_sf}
+                    ORDER BY empresa_id, volume_financeiro_total DESC NULLS LAST
+                ) dedup
+            """, [ano_int] + params_sf)
+            kf = cursor.fetchone()
+            kpis_fundamentos = {
+                "empresas_dfp": kf[0] or 0,
+                "receita_total": kf[1],
+                "ebitda_total": kf[2],
+                "lucro_total": kf[3],
+                "divida_liq_total": kf[4],
+                "margem_ebit_media_pct": kf[5],
+                "margem_liquida_media_pct": kf[6],
+                "alavancagem_media_x": kf[7],
+            }
+
+            where_sf_only = ("WHERE " + where_sf[5:]) if where_sf else ""
+            cursor.execute(f"""
+                SELECT
+                    ano,
+                    COUNT(DISTINCT empresa_id)                         AS empresas_dfp,
+                    ROUND(COALESCE(SUM(receita_liquida), 0) / 1e9, 2)  AS receita_bi,
+                    ROUND(COALESCE(SUM(ebitda), 0) / 1e9, 2)           AS ebitda_bi,
+                    ROUND(COALESCE(SUM(lucro_liquido), 0) / 1e9, 2)    AS lucro_bi,
+                    ROUND(AVG(margem_ebit_pct) FILTER (
+                        WHERE margem_ebit_pct BETWEEN -50 AND 100
+                    ), 2)                                              AS mg_ebit_med,
+                    ROUND(AVG(margem_liquida_pct) FILTER (
+                        WHERE margem_liquida_pct BETWEEN -50 AND 100
+                    ), 2)                                              AS mg_liq_med
+                FROM dw.vw_fundamentos_kpis
+                {where_sf_only}
+                GROUP BY ano
+                HAVING COUNT(DISTINCT empresa_id) >= 15
+                ORDER BY ano ASC
+            """, params_sf)
+            evolucao_fundamentos = [
+                {
+                    "ano": r[0],
+                    "empresas_dfp": r[1],
+                    "receita_bi": r[2],
+                    "ebitda_bi": r[3],
+                    "lucro_bi": r[4],
+                    "margem_ebit_pct": r[5],
+                    "margem_liquida_pct": r[6],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            cursor.execute(f"""
+                SELECT * FROM (
+                    SELECT DISTINCT ON (empresa_id)
+                        ticker,
+                        nome_razao_social,
+                        setor,
+                        ano_fundamento,
+                        receita_liquida,
+                        ebit,
+                        ebitda,
+                        lucro_liquido,
+                        divida_liquida,
+                        divida_liq_ebitda,
+                        margem_ebit_pct,
+                        margem_liquida_pct,
+                        roe_pct
+                    FROM dw.vw_integrado_3_bases
+                    WHERE ano = %s
+                      AND lucro_liquido IS NOT NULL
+                      AND receita_liquida > 0
+                      {where_sf}
+                    ORDER BY empresa_id, volume_financeiro_total DESC NULLS LAST
+                ) dedup
+                ORDER BY lucro_liquido DESC NULLS LAST
+                LIMIT 15
+            """, [ano_int] + params_sf)
+            top_eficiencia = [
+                {
+                    "ticker": r[0],
+                    "empresa": r[1],
+                    "setor": r[2],
+                    "ano_fundamento": r[3],
+                    "receita_liquida": r[4],
+                    "ebit": r[5],
+                    "ebitda": r[6],
+                    "lucro_liquido": r[7],
+                    "divida_liquida": r[8],
+                    "divida_liq_ebitda": r[9],
+                    "margem_ebit_pct": r[10],
+                    "margem_liquida_pct": r[11],
+                    "roe_pct": r[12],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            # --------------------------------------------------------
+            # DASHBOARD 5: RAIO-X INDIVIDUAL DE COMPANHIA & DRILL-DOWN POR TICKER
+            # --------------------------------------------------------
+            cursor.execute("""
+                SELECT da.ticker, da.empresa_id, de.nome_razao_social, de.cnpj,
+                       COALESCE(ds.setor, 'Não Classificado')
+                FROM dw.dim_ativo da
+                JOIN dw.dim_empresa de ON de.empresa_id = da.empresa_id
+                LEFT JOIN dw.dim_setor ds ON ds.setor_id = de.setor_id
+                WHERE UPPER(da.ticker) = UPPER(%s)
+                LIMIT 1
+            """, (ticker_limpo,))
+            row_tk = cursor.fetchone()
+            if not row_tk and top_d1:
+                ticker_limpo = top_d1[0]["ticker"]
+                cursor.execute("""
+                    SELECT da.ticker, da.empresa_id, de.nome_razao_social, de.cnpj,
+                           COALESCE(ds.setor, 'Não Classificado')
+                    FROM dw.dim_ativo da
+                    JOIN dw.dim_empresa de ON de.empresa_id = da.empresa_id
+                    LEFT JOIN dw.dim_setor ds ON ds.setor_id = de.setor_id
+                    WHERE UPPER(da.ticker) = UPPER(%s)
+                    LIMIT 1
+                """, (ticker_limpo,))
+                row_tk = cursor.fetchone()
+
+            raio_x = {
+                "perfil": None,
+                "serie_preco_macro": [],
+                "historico_fundamentos": [],
+            }
+            if row_tk:
+                tk_ok, emp_id_ok, emp_nome, emp_cnpj, emp_setor = row_tk
+                cursor.execute("""
+                    SELECT
+                        ano, preco_final, preco_medio_ano, retorno_acumulado_pct,
+                        volume_financeiro_total, quantidade_negocios_total,
+                        ano_fundamento, receita_liquida, ebitda, lucro_liquido,
+                        divida_liquida, roe_pct, roic_pct, margem_ebit_pct,
+                        margem_liquida_pct, spread_roic_selic_pp, divida_liq_ebitda
+                    FROM dw.vw_integrado_3_bases
+                    WHERE ticker = %s
+                    ORDER BY CASE WHEN ano = %s THEN 0 ELSE 1 END, ano DESC
+                    LIMIT 1
+                """, (tk_ok, ano_int))
+                snap = cursor.fetchone()
+                raio_x["perfil"] = {
+                    "ticker": tk_ok,
+                    "empresa": emp_nome,
+                    "cnpj": emp_cnpj,
+                    "setor": emp_setor,
+                    "ano_referencia": snap[0] if snap else ano_int,
+                    "preco_final": snap[1] if snap else None,
+                    "preco_medio": snap[2] if snap else None,
+                    "retorno_ano_pct": snap[3] if snap else None,
+                    "volume_ano": snap[4] if snap else None,
+                    "negocios_ano": snap[5] if snap else None,
+                    "ano_fundamento": snap[6] if snap else None,
+                    "receita_liquida": snap[7] if snap else None,
+                    "ebitda": snap[8] if snap else None,
+                    "lucro_liquido": snap[9] if snap else None,
+                    "divida_liquida": snap[10] if snap else None,
+                    "roe_pct": snap[11] if snap else None,
+                    "roic_pct": snap[12] if snap else None,
+                    "margem_ebit_pct": snap[13] if snap else None,
+                    "margem_liquida_pct": snap[14] if snap else None,
+                    "spread_roic_selic_pp": snap[15] if snap else None,
+                    "divida_liq_ebitda": snap[16] if snap else None,
+                }
+
+                if gran == "mensal":
+                    cursor.execute("""
+                        SELECT
+                            m.ano, m.mes, m.preco_final, m.preco_medio_mes,
+                            m.retorno_mensal_pct,
+                            ROUND(COALESCE(m.volume_financeiro_mes, 0) / 1e6, 2) AS vol_mi,
+                            mac.selic_media_pct, mac.dolar_ptax_medio
+                        FROM dw.vw_mercado_mensal m
+                        LEFT JOIN dw.vw_macro_mensal mac ON mac.ano = m.ano AND mac.mes = m.mes
+                        WHERE m.ticker = %s AND m.ano = %s
+                        ORDER BY m.mes ASC
+                    """, (tk_ok, ano_int))
+                    raio_x["serie_preco_macro"] = [
+                        {
+                            "periodo": f"{_NOMES_MES_CURTO.get(r[1], str(r[1]))}/{str(r[0])[-2:]}",
+                            "fechamento": r[2],
+                            "preco_medio": r[3],
+                            "retorno_pct": r[4],
+                            "volume_mi": r[5],
+                            "selic_pct": r[6],
+                            "dolar_ptax": r[7],
+                        }
+                        for r in cursor.fetchall()
+                    ]
+                else:
+                    cursor.execute("""
+                        WITH mac_a AS (
+                            SELECT ano,
+                                   ROUND(AVG(selic_media_pct), 2) AS selic_pct,
+                                   ROUND(AVG(dolar_ptax_medio), 4) AS dolar_ptax
+                            FROM dw.vw_macro_mensal
+                            GROUP BY ano
+                        )
+                        SELECT
+                            m.ano, m.preco_final, m.preco_medio_ano,
+                            m.retorno_acumulado_pct,
+                            ROUND(COALESCE(m.volume_financeiro_total, 0) / 1e6, 2) AS vol_mi,
+                            mac.selic_pct, mac.dolar_ptax
+                        FROM dw.vw_mercado_anual m
+                        LEFT JOIN mac_a mac ON mac.ano = m.ano
+                        WHERE m.ticker = %s
+                        ORDER BY m.ano ASC
+                    """, (tk_ok,))
+                    raio_x["serie_preco_macro"] = [
+                        {
+                            "periodo": str(r[0]),
+                            "fechamento": r[1],
+                            "preco_medio": r[2],
+                            "retorno_pct": r[3],
+                            "volume_mi": r[4],
+                            "selic_pct": r[5],
+                            "dolar_ptax": r[6],
+                        }
+                        for r in cursor.fetchall()
+                    ]
+
+                cursor.execute("""
+                    WITH mac_a AS (
+                        SELECT ano, ROUND(AVG(selic_media_pct), 2) AS selic_ano
+                        FROM dw.vw_macro_mensal
+                        GROUP BY ano
+                    )
+                    SELECT
+                        f.ano,
+                        f.receita_liquida,
+                        f.ebit,
+                        f.ebitda,
+                        f.lucro_liquido,
+                        f.divida_liquida,
+                        f.patrimonio_liquido,
+                        f.roe_pct,
+                        f.roic_pct,
+                        f.margem_ebit_pct,
+                        f.margem_liquida_pct,
+                        mac.selic_ano,
+                        CASE
+                            WHEN f.roic_pct IS NOT NULL AND mac.selic_ano IS NOT NULL
+                            THEN ROUND(f.roic_pct - mac.selic_ano, 2)
+                            ELSE NULL
+                        END AS spread_pp
+                    FROM dw.vw_fundamentos_kpis f
+                    LEFT JOIN mac_a mac ON mac.ano = f.ano
+                    WHERE f.empresa_id = %s
+                    ORDER BY f.ano DESC
+                    LIMIT 12
+                """, (emp_id_ok,))
+                raio_x["historico_fundamentos"] = [
+                    {
+                        "ano": r[0],
+                        "receita_liquida": r[1],
+                        "ebit": r[2],
+                        "ebitda": r[3],
+                        "lucro_liquido": r[4],
+                        "divida_liquida": r[5],
+                        "patrimonio_liquido": r[6],
+                        "roe_pct": r[7],
+                        "roic_pct": r[8],
+                        "margem_ebit_pct": r[9],
+                        "margem_liquida_pct": r[10],
+                        "selic_media_pct": r[11],
+                        "spread_roic_selic_pp": r[12],
+                    }
+                    for r in cursor.fetchall()
+                ]
+
+            return {
+                "filtros_aplicados": {
+                    "granularidade": gran,
+                    "ano": ano_int,
+                    "setor": setor_limpo,
+                    "ticker": raio_x["perfil"]["ticker"] if raio_x["perfil"] else ticker_limpo,
+                },
+                "filtros_disponiveis": {
+                    "anos": anos_disp,
+                    "setores": setores_disp,
+                    "tickers_destaque": tickers_disp,
+                },
+                "resumo_global": resumo_global,
+                "d1_mercado_temporal": {
+                    "granularidade": gran,
+                    "serie_temporal": serie_d1,
+                    "top_ativos": top_d1,
+                },
+                "d2_macro_ciclos": {
+                    "granularidade": gran,
+                    "kpis_macro": kpis_macro,
+                    "serie_cruzada": serie_d2,
+                },
+                "d3_setores_valor": {
+                    "ranking_setores": ranking_setores,
+                    "top_criacao_valor": top_criacao_valor,
+                },
+                "d4_fundamentos_eficiencia": {
+                    "kpis_fundamentos": kpis_fundamentos,
+                    "evolucao_anual": evolucao_fundamentos,
+                    "top_eficiencia": top_eficiencia,
+                },
+                "d5_raio_x_ativo": raio_x,
+            }
     finally:
         conexao.close()
