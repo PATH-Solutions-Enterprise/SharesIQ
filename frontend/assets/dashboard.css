@@ -1,11 +1,14 @@
 /* ==========================================================================
-   SharesIQ : Central de Dashboards Cruzados (Editorial Achromatic Ledger)
-   Palette: Cream #FFFAE8, Warm Paper #F7F0D8, Raised #EDE3C4,
-            Black #000000, Sorrell #99775C, Turquoise #00D6B5,
+   SharesIQ : Central de Dashboards & Simulador Histórico
+   Palette: Cantaloupe #FFA95C (fundo dos dashboards), Cream #FFFAE8 (cartões/gráficos),
+            Warm Paper #F7F0D8, Black #000000, Sorrell #99775C, Turquoise #00D6B5,
             Coral #FF765E, Yellow #E8BD45. Zero blue, 0px radius.
    ========================================================================== */
 
 :root {
+  --cantaloupe: #FFA95C;
+  --cantaloupe-soft: #FFC28A;
+  --cantaloupe-ink: #241408;
   --chart-1: #000000;
   --chart-2: #00D6B5;
   --chart-3: #FF765E;
@@ -13,10 +16,10 @@
   --chart-muted: #99775C;
   --chart-mark: #E8BD45;
   --grid: #DDD3B8;
-  --axis-ink: #4A4439;
+  --axis-ink: #3D362B;
   --ink: #000000;
-  --negative: #B42318;
-  --bar-fill: #EDE3C4;
+  --negative: #9E1C13;
+  --bar-fill: #FFD2A6;
 }
 
 html {
@@ -37,21 +40,60 @@ html {
 }
 
 .dash-nav {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--cantaloupe);
+  border: 1px solid var(--text);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 0 10px;
   overflow-x: auto;
+}
+
+.dash-mode-btn {
+  appearance: none;
+  border: 1px solid var(--text);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.dash-mode-btn:hover {
+  background: var(--surface);
+}
+
+.dash-mode-btn[aria-selected="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.dash-nav-sep {
+  color: var(--cantaloupe-ink);
+  opacity: 0.55;
+  padding: 0 2px;
+}
+
+.dash-sub-jumps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dash-sub-jumps[hidden] {
+  display: none;
 }
 
 .dash-jump-link {
   color: var(--text);
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 10px;
   white-space: nowrap;
   border: 1px solid transparent;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
@@ -71,6 +113,16 @@ html {
   background: var(--bg);
 }
 
+.dash-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dash-view[hidden] {
+  display: none;
+}
+
 .dash-header {
   display: flex;
   align-items: flex-end;
@@ -79,16 +131,6 @@ html {
   flex-wrap: wrap;
   padding-bottom: 16px;
   border-bottom: 2px solid var(--text);
-}
-
-.dash-kicker {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #6B4F3B;
-  margin-bottom: 6px;
 }
 
 .dash-title {
@@ -102,18 +144,19 @@ html {
   margin-top: 6px;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted);
-  max-width: 78ch;
+  color: var(--cantaloupe-ink);
+  max-width: 82ch;
 }
 
 .dash-dw-status {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--cantaloupe);
+  border: 1px solid var(--text);
   padding: 10px 16px;
   font-size: 14px;
+  font-weight: 600;
   color: var(--text);
 }
 
@@ -121,17 +164,17 @@ html {
   padding: 12px 16px;
   background: #FFF2CC;
   color: #3D2B00;
-  border: 1px solid #99775C;
+  border: 2px solid var(--text);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* Sticky Global Filter Bar */
+/* Sticky Global Filter Bar (Cantaloupe #FFA95C) */
 .dash-global-bar {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--surface);
+  background: var(--cantaloupe);
   border: 2px solid var(--text);
   padding: 14px 16px;
   display: grid;
@@ -151,10 +194,10 @@ html {
 .dash-filter-label {
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 600;
-  color: #4A4439;
+  font-weight: 700;
+  color: var(--cantaloupe-ink);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .dash-filter-field select,
@@ -203,6 +246,7 @@ html {
   display: flex;
   gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .dash-btn-ghost {
@@ -222,21 +266,18 @@ html {
 }
 
 .dash-btn-ghost:hover {
-  background: var(--raised);
+  background: var(--surface);
 }
 
 .dash-active-context {
-  padding: 9px 14px;
-  background: var(--raised);
-  border-left: 4px solid #99775C;
+  padding: 10px 14px;
+  background: var(--cantaloupe-soft);
+  border: 1px solid var(--text);
+  border-left: 5px solid var(--text);
   font-family: var(--font-mono);
   font-size: 13px;
+  font-weight: 600;
   color: var(--text);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
 }
 
 /* KPI Grids */
@@ -256,8 +297,8 @@ html {
 
 .dash-kpi-card {
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--text);
+  border: 1px solid var(--text);
+  border-top: 4px solid var(--text);
   padding: 14px 14px 12px;
   display: flex;
   flex-direction: column;
@@ -267,14 +308,14 @@ html {
 
 .dash-kpi-label {
   font-size: 13px;
-  font-weight: 600;
-  color: #4A4439;
+  font-weight: 700;
+  color: #3D2B1A;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .dash-kpi-val {
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.12;
   color: var(--text);
@@ -283,18 +324,18 @@ html {
 
 .dash-kpi-sub {
   font-size: 13px;
-  color: var(--muted);
+  color: #3D362B;
 }
 
-/* Dashboard Section Panels */
+/* Dashboard Section Panels — Fundo Laranja Cantaloupe (#FFA95C) */
 .dash-panel {
   scroll-margin-top: 96px;
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  background: var(--surface);
-  border: 1px solid var(--text);
+  background: var(--cantaloupe);
+  border: 2px solid var(--text);
 }
 
 .dash-panel-head {
@@ -304,26 +345,27 @@ html {
   gap: 16px;
   flex-wrap: wrap;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--text);
 }
 
 .dash-panel-head h2 {
   font-family: var(--font-display);
   font-size: 28px;
   line-height: 1.1;
-  margin-top: 4px;
+  margin-top: 6px;
+  color: var(--text);
 }
 
 .dash-panel-head p {
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 14px;
-  color: var(--muted);
-  max-width: 78ch;
+  color: var(--cantaloupe-ink);
+  max-width: 82ch;
 }
 
 .dash-badge {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 4px 9px;
   background: var(--text);
   color: var(--bg);
   font-family: var(--font-mono);
@@ -338,11 +380,11 @@ html {
   border: 1px solid var(--text);
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
 }
 
-/* Charts & Boxes */
+/* Charts & Boxes (Superfície Cream #FFFAE8 sobre Cantaloupe para nitidez máxima) */
 .dash-charts-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -351,7 +393,7 @@ html {
 
 .dash-box {
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--text);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -374,7 +416,7 @@ html {
 }
 
 .dash-chart-stage {
-  min-height: 230px;
+  min-height: 235px;
   width: 100%;
 }
 
@@ -408,10 +450,10 @@ html {
 .dash-table th {
   font-family: var(--font-mono);
   font-size: 13px;
-  font-weight: 600;
-  color: #4A4439;
+  font-weight: 700;
+  color: var(--text);
   border-bottom: 2px solid var(--text);
-  background: var(--surface);
+  background: #FFF1DB;
 }
 
 .dash-table th.num,
@@ -421,12 +463,13 @@ html {
 }
 
 .dash-table tbody tr:hover {
-  background: var(--surface);
+  background: #FFF1DB;
 }
 
-.dash-table tr.is-active-row {
-  background: #EDE3C4;
-  font-weight: 600;
+.dash-table tr.is-active-row,
+.dash-table tr.sim-highlight-row {
+  background: #FFE0BA;
+  font-weight: 700;
 }
 
 .dash-link-btn {
@@ -466,24 +509,25 @@ html {
 
 /* Semantic Financial Signs */
 .val-pos {
-  color: #0B6B5A;
+  color: #085E4F;
   font-weight: 700;
 }
 
 .val-neg {
-  color: #B42318;
+  color: #9E1C13;
   font-weight: 700;
 }
 
 .val-neu {
-  color: var(--muted);
+  color: #4A4439;
 }
 
-/* Dashboard 5 Quick Chips */
+/* Quick Ticker Chips */
 .dash-quick-tickers {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
 }
 
 .dash-chip {
@@ -502,6 +546,41 @@ html {
 .dash-chip.is-active {
   background: var(--text);
   color: var(--bg);
+}
+
+/* Simulador Form */
+.sim-form-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.sim-form-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--text);
+}
+
+.sim-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sim-check-label input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #000000;
 }
 
 /* Metabase Collapsible Panel */
@@ -527,7 +606,7 @@ html {
 .dash-metabase-body {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--text);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -558,7 +637,8 @@ html {
 
 /* Responsive Breakpoints */
 @media (max-width: 1240px) {
-  .dash-global-bar {
+  .dash-global-bar,
+  .sim-form-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .dash-kpi-grid-5,
@@ -574,7 +654,8 @@ html {
   .dash-charts-two {
     grid-template-columns: 1fr;
   }
-  .dash-global-bar {
+  .dash-global-bar,
+  .sim-form-grid {
     position: static;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -582,6 +663,7 @@ html {
 
 @media (max-width: 600px) {
   .dash-global-bar,
+  .sim-form-grid,
   .dash-kpi-grid,
   .dash-kpi-grid-5,
   .dash-kpi-grid-6 {

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   SharesIQ · Central de Dashboards Cruzados (B3 × CVM × Banco Central)
-   Consome GET /api/dw/resumo e GET /api/dw/bi/central em tempo real
+   SharesIQ · Central de Dashboards Cruzados & Simulador Histórico (2016–2026)
+   Consome /api/dw/resumo, /api/dw/bi/central e /api/dw/bi/simulador
    ========================================================================== */
 (() => {
   'use strict';
@@ -8,11 +8,14 @@
   const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
 
   const estado = {
+    abaAtiva: 'central',
     granularidade: 'mensal',
     ano: 2025,
     setor: '',
     ticker: 'WEGE3',
     filtrosPopulados: false,
+    simuladorCarregado: false,
+    catalogoSimPopulado: false,
   };
 
   // Utilitários de formatação PT-BR
@@ -39,6 +42,20 @@
     if (abs >= 1e9) return `${sinal}R$ ${nfDec.format(abs / 1e9)} bi`;
     if (abs >= 1e6) return `${sinal}R$ ${nfDec.format(abs / 1e6)} mi`;
     return `${sinal}R$ ${nfDec.format(abs)}`;
+  }
+
+  function fmtBRL(v, signed = false) {
+    const n = num(v);
+    if (n == null || Number.isNaN(n)) return '--';
+    const sinal = signed ? (n > 0 ? '+' : n < 0 ? '−' : '') : (n < 0 ? '−' : '');
+    return `${sinal}R$ ${nfDec.format(Math.abs(n))}`;
+  }
+
+  function fmtUSD(v) {
+    const n = num(v);
+    if (n == null || Number.isNaN(n)) return '--';
+    const sinal = n < 0 ? '−' : '';
+    return `${sinal}US$ ${nfDec.format(Math.abs(n))}`;
   }
 
   function fmtCountCompact(v) {
@@ -73,6 +90,12 @@
     if (n == null || Number.isNaN(n)) return '--';
     const sinal = n < 0 ? '−' : '';
     return `${sinal}${nfDec.format(Math.abs(n))}x`;
+  }
+
+  function fmtDataBR(iso) {
+    if (!iso) return '--';
+    const p = String(iso).slice(0, 10).split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
   }
 
   function clsSign(v) {
@@ -110,8 +133,44 @@
   function vazioChart(elId, msg = 'Sem dados suficientes para este recorte.') {
     const el = document.getElementById(elId);
     if (el) {
-      el.innerHTML = `<p style="padding:28px 12px;color:#5A5347;font-size:14px">${esc(msg)}</p>`;
+      el.innerHTML = `<p style="padding:28px 12px;color:#3D362B;font-size:14px">${esc(msg)}</p>`;
     }
+  }
+
+  // ------------------------------------------------------------------------
+  // 0. TROCA DE ABAS PRINCIPAIS (CENTRAL vs SIMULADOR)
+  // ------------------------------------------------------------------------
+  function ativarAba(nome) {
+    const alvo = nome === 'simulador' ? 'simulador' : 'central';
+    estado.abaAtiva = alvo;
+
+    document.getElementById('tab-btn-central')?.setAttribute('aria-selected', String(alvo === 'central'));
+    document.getElementById('tab-btn-simulador')?.setAttribute('aria-selected', String(alvo === 'simulador'));
+
+    const vCentral = document.getElementById('view-central');
+    const vSim = document.getElementById('view-simulador');
+    const jumps = document.getElementById('central-jump-links');
+    if (vCentral) vCentral.hidden = alvo !== 'central';
+    if (vSim) vSim.hidden = alvo !== 'simulador';
+    if (jumps) jumps.hidden = alvo !== 'central';
+
+    if (alvo === 'simulador') {
+      setText('main-page-title', 'Simulador Histórico de Investimentos (2016–2026)');
+      setText(
+        'main-page-subtitle',
+        'Simule aportes em qualquer ação brasileira da B3 entre duas datas exatas com desconto de taxas B3, IR (15%), inflação IPCA, Selic líquida, Dólar PTAX e fundamentos CVM.'
+      );
+      if (!estado.simuladorCarregado) {
+        rodarSimulador();
+      }
+    } else {
+      setText('main-page-title', 'Central de Dashboards Cruzados');
+      setText(
+        'main-page-subtitle',
+        'Cinco painéis interconectados sobre o Esquema Estrela (schema dw) com alternância de granularidade Ano a Ano (2016–2026) e Mês a Mês (Jan–Dez), comparativo setorial, estrutura de capital e drill-down por companhia.'
+      );
+    }
+    mostrarAlerta('');
   }
 
   // ------------------------------------------------------------------------
@@ -130,7 +189,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // 2. PREENCHIMENTO DOS FILTROS GLOBAIS
+  // 2. PREENCHIMENTO DOS FILTROS GLOBAIS (ABA CENTRAL)
   // ------------------------------------------------------------------------
   function popularFiltrosDisponiveis(disp) {
     if (!disp) return;
@@ -169,7 +228,7 @@
   }
 
   // ------------------------------------------------------------------------
-  // 3. RENDERIZAÇÃO GLOBAL + 5 DASHBOARDS CRUZADOS
+  // 3. RENDERIZAÇÃO DOS 5 DASHBOARDS DA CENTRAL
   // ------------------------------------------------------------------------
   function renderResumoGlobal(d) {
     const rg = d.resumo_global || {};
@@ -193,7 +252,6 @@
       elRet.className = `dash-kpi-val fig ${clsSign(rg.retorno_medio_pct)}`;
     }
     setText('g-kpi-retorno-sub', `Média simples das ações em ${fa.ano}`);
-
     setText('g-kpi-roe-roic', `${fmtPct(rg.roe_medio_pct)} / ${fmtPct(rg.roic_medio_pct)}`);
 
     const elSpr = document.getElementById('g-kpi-spread');
@@ -350,7 +408,7 @@
         })),
         {
           format: (v) => `R$ ${nfDec.format(v)} bi`,
-          colour: '#EDE3C4',
+          colour: '#FFD2A6',
         }
       );
     } else {
@@ -570,7 +628,211 @@
   }
 
   // ------------------------------------------------------------------------
-  // 4. ORQUESTRADOR DA CENTRAL
+  // 4. SIMULADOR HISTÓRICO DE INVESTIMENTOS (ABA 2)
+  // ------------------------------------------------------------------------
+  function renderSimulador(d) {
+    const atv = d.ativo || {};
+    const pr = d.parametros || {};
+    const res = d.resultado || {};
+    const mac = d.correcao_macro || {};
+    const rsk = d.risco || {};
+
+    if (!estado.catalogoSimPopulado && Array.isArray(d.catalogo_ativos)) {
+      const dlSim = document.getElementById('lista-tickers-sim');
+      if (dlSim) {
+        dlSim.innerHTML = d.catalogo_ativos
+          .map((t) => `<option value="${esc(t.ticker)}">${esc(t.empresa)} · ${esc(t.setor)}</option>`)
+          .join('');
+      }
+      estado.catalogoSimPopulado = true;
+    }
+
+    document.querySelectorAll('#sim-quick-tickers .dash-chip').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.simTicker === atv.ticker);
+    });
+
+    setText(
+      'sim-context-strip',
+      `${atv.ticker} (${atv.empresa}) · Pregão compra: ${fmtDataBR(pr.data_compra_efetiva)} (${fmtPrice(res.preco_compra)}) → Pregão venda: ${fmtDataBR(pr.data_venda_efetiva)} (${fmtPrice(res.preco_venda)}) · ${fmtInt(pr.pregoes)} pregões (${fmtInt(pr.dias_corridos)} dias) · Base DW disponível: ${fmtDataBR(atv.primeira_data_dw)} a ${fmtDataBR(atv.ultima_data_dw)}`
+    );
+
+    // 6 KPIs principais
+    setText('sim-kpi-bruto', fmtBRL(res.valor_bruto_final));
+    setText('sim-kpi-bruto-sub', `Retorno bruto: ${fmtPct(res.retorno_bruto_pct, true)} (${nfDec.format(num(res.qtd_acoes) || 0)} ações)`);
+
+    setText('sim-kpi-custos', `−${fmtBRL(res.total_custos_impostos_brl)}`);
+    setText(
+      'sim-kpi-custos-sub',
+      `B3: ${fmtBRL(res.total_taxas_b3_brl)} · IR (${pr.aliquota_ir_acoes_pct}%): ${fmtBRL(res.ir_acoes_brl)}`
+    );
+
+    const elLiq = document.getElementById('sim-kpi-liquido');
+    if (elLiq) {
+      elLiq.textContent = fmtBRL(res.valor_liquido_final);
+      elLiq.className = `dash-kpi-val fig ${clsSign(res.lucro_liquido_nominal_brl)}`;
+    }
+    setText(
+      'sim-kpi-liquido-sub',
+      `Lucro líq. nominal: ${fmtBRL(res.lucro_liquido_nominal_brl, true)} (${fmtPct(res.retorno_liquido_nominal_pct, true)})`
+    );
+
+    const elReal = document.getElementById('sim-kpi-real');
+    if (elReal) {
+      elReal.textContent = fmtBRL(mac.lucro_liquido_real_brl, true);
+      elReal.className = `dash-kpi-val fig ${clsSign(mac.lucro_liquido_real_brl)}`;
+    }
+    setText(
+      'sim-kpi-real-sub',
+      `Retorno real Fisher: ${fmtPct(mac.retorno_real_pct, true)} (IPCA: ${fmtPct(mac.ipca_acumulado_pct)})`
+    );
+
+    setText('sim-kpi-selic', fmtBRL(mac.selic_liquido_final_brl));
+    const subSel = document.getElementById('sim-kpi-selic-sub');
+    if (subSel) {
+      subSel.textContent = `Alpha vs. Selic: ${fmtBRL(mac.alpha_vs_selic_brl, true)} (${fmtPP(mac.alpha_vs_selic_pp)})`;
+      subSel.className = `dash-kpi-sub ${clsSign(mac.alpha_vs_selic_brl)}`;
+    }
+
+    setText('sim-kpi-usd', fmtUSD(mac.patrimonio_liquido_usd));
+    const subUsd = document.getElementById('sim-kpi-usd-sub');
+    if (subUsd) {
+      subUsd.textContent = `Retorno USD: ${fmtPct(mac.retorno_liquido_usd_pct, true)} (Dólar: ${fmtPct(mac.variacao_dolar_pct, true)})`;
+      subUsd.className = `dash-kpi-sub ${clsSign(mac.retorno_liquido_usd_pct)}`;
+    }
+
+    // Risco
+    const elCagr = document.getElementById('sim-risk-cagr');
+    if (elCagr) {
+      elCagr.textContent = fmtPct(res.cagr_liquido_pct, true);
+      elCagr.className = `dash-kpi-val fig ${clsSign(res.cagr_liquido_pct)}`;
+    }
+    setText('sim-risk-dd', fmtPct(rsk.drawdown_max_pct));
+    setText('sim-risk-vol', fmtPct(rsk.volatilidade_anual_pct));
+    setText('sim-risk-pico', fmtBRL(rsk.patrimonio_pico_brl));
+    setText('sim-risk-pico-dt', `Em ${fmtDataBR(rsk.data_pico)}`);
+    setText('sim-risk-vale', fmtBRL(rsk.patrimonio_vale_brl));
+    setText('sim-risk-vale-dt', `Em ${fmtDataBR(rsk.data_vale)}`);
+
+    setText('sim-graf-titulo', `Evolução do Capital em ${atv.ticker} vs. Selic Acumulada vs. Correção IPCA`);
+
+    // Gráfico 1: Curva Patrimonial Cruzada
+    const serie = d.serie_evolucao || [];
+    if (serie.length && window.Charts) {
+      const labels = serie.map((p) => p.label);
+      window.Charts.line(document.getElementById('chart-sim-curva'), {
+        labels,
+        series: [
+          { name: `${atv.ticker} (B3)`, values: serie.map((p) => num(p.patrimonio_b3)), colour: '#000000' },
+          { name: 'Selic Acumulada (BCB)', values: serie.map((p) => num(p.patrimonio_selic)), colour: '#00D6B5' },
+          { name: 'Capital Corrigido IPCA', values: serie.map((p) => num(p.capital_ipca)), colour: '#FF765E' },
+        ],
+        format: (v) => fmtBRL(v),
+        tickFormat: (v) => fmtMoneyCompact(v),
+        legend: '#leg-sim-curva',
+        height: 255,
+      });
+
+      // Gráfico 2: Comparativo Final de Valores
+      window.Charts.bars(document.getElementById('chart-sim-comp'), {
+        labels: ['Aporte', 'Corrig. IPCA', 'Selic Líq.', `${atv.ticker} Bruto`, `${atv.ticker} Líq.`],
+        values: [
+          num(pr.valor_investido) || 0,
+          num(mac.capital_corrigido_ipca_brl) || 0,
+          num(mac.selic_liquido_final_brl) || 0,
+          num(res.valor_bruto_final) || 0,
+          num(res.valor_liquido_final) || 0,
+        ],
+        highlight: 4,
+        colour: '#000000',
+        mutedColour: '#99775C',
+        format: (v) => fmtBRL(v),
+        tickFormat: (v) => fmtMoneyCompact(v),
+        height: 255,
+      });
+    } else {
+      vazioChart('chart-sim-curva');
+      vazioChart('chart-sim-comp');
+    }
+
+    // Tabela 1: Memória de Cálculo Auditável
+    const tbExt = document.getElementById('tbody-sim-extrato');
+    if (tbExt) {
+      const linhas = [
+        ['Capital Inicial Aportado', fmtBRL(pr.valor_investido), `${fmtDataBR(pr.data_compra_efetiva)} · ${fmtPrice(res.preco_compra)}`, ''],
+        ['Taxa B3 na Compra (emolumentos + liquidação)', `−${fmtBRL(res.taxa_b3_compra_brl)}`, `${pr.taxa_b3_pct}%`, 'val-neg'],
+        ['Valor Bruto no Resgate (B3)', fmtBRL(res.valor_bruto_final), `${fmtDataBR(pr.data_venda_efetiva)} · ${fmtPrice(res.preco_venda)}`, ''],
+        ['Proventos Cadastrados no Período', fmtBRL(res.proventos_periodo, true), 'Isento IR (dividendos)', clsSign(res.proventos_periodo)],
+        ['Taxa B3 na Venda + Corretagem Total', `−${fmtBRL((num(res.taxa_b3_venda_brl) || 0) + (num(res.total_corretagem_brl) || 0))}`, `${pr.taxa_b3_pct}% + ${fmtBRL(res.total_corretagem_brl)}`, 'val-neg'],
+        ['Imposto de Renda sobre Ganho de Capital', `−${fmtBRL(res.ir_acoes_brl)}`, pr.isento_ir_20k_aplicado ? 'Isento (≤ R$ 20k)' : `${pr.aliquota_ir_acoes_pct}% sobre lucro`, num(res.ir_acoes_brl) > 0 ? 'val-neg' : 'val-neu'],
+        ['Patrimônio Líquido Final em Conta', fmtBRL(res.valor_liquido_final), fmtPct(res.retorno_liquido_nominal_pct, true), clsSign(res.lucro_liquido_nominal_brl), true],
+        ['Lucro Líquido Nominal do Investidor', fmtBRL(res.lucro_liquido_nominal_brl, true), 'Após B3 + Corretagem + IR', clsSign(res.lucro_liquido_nominal_brl)],
+        ['Correção Monetária pelo IPCA (BCB)', fmtBRL(mac.capital_corrigido_ipca_brl), `IPCA acum.: ${fmtPct(mac.ipca_acumulado_pct)}`, ''],
+        ['Lucro Líquido Real (Acima da Inflação)', fmtBRL(mac.lucro_liquido_real_brl, true), `Ganho real: ${fmtPct(mac.retorno_real_pct, true)}`, clsSign(mac.lucro_liquido_real_brl), true],
+        ['Poder de Compra em Reais da Data da Compra', fmtBRL(mac.valor_liquido_real_data_compra_brl), 'Valor líq. deflacionado', ''],
+        ['Benchmark: Selic Líquida (IR RF ' + pr.aliquota_ir_selic_pct + '%)', fmtBRL(mac.selic_liquido_final_brl), `Selic líq.: ${fmtPct(mac.selic_liquido_pct, true)}`, ''],
+        ['Alpha do Investidor sobre a Selic Líquida', fmtBRL(mac.alpha_vs_selic_brl, true), fmtPP(mac.alpha_vs_selic_pp), clsSign(mac.alpha_vs_selic_brl)],
+        ['Conversão Dólar PTAX (BCB)', fmtUSD(mac.patrimonio_liquido_usd), `${fmtPrice(mac.dolar_compra)} → ${fmtPrice(mac.dolar_venda)}`, clsSign(mac.retorno_liquido_usd_pct)],
+      ];
+      tbExt.innerHTML = linhas.map(([rub, val, imp, cls, hi]) => `
+        <tr class="${hi ? 'sim-highlight-row' : ''}">
+          <td>${esc(rub)}</td>
+          <td class="num ${cls}">${esc(val)}</td>
+          <td class="num">${esc(imp)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Tabela 2: Fundamentos CVM no período
+    const tbFund = document.getElementById('tbody-sim-fundamentos');
+    if (tbFund) {
+      const fds = d.fundamentos_periodo || [];
+      tbFund.innerHTML = fds.length
+        ? fds.map((f) => `
+          <tr>
+            <td><strong>${esc(f.ano)}</strong></td>
+            <td class="num">${fmtMoneyCompact(f.receita_liquida)}</td>
+            <td class="num">${fmtMoneyCompact(f.ebitda)}</td>
+            <td class="num ${clsSign(f.lucro_liquido)}">${fmtMoneyCompact(f.lucro_liquido)}</td>
+            <td class="num">${fmtPct(f.roe_pct)}</td>
+            <td class="num">${fmtPct(f.roic_pct)}</td>
+            <td class="num">${fmtPct(f.margem_liquida_pct)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="7">Sem balanços CVM DFP cadastrados neste intervalo para o ativo.</td></tr>';
+    }
+  }
+
+  async function rodarSimulador() {
+    mostrarAlerta('');
+    const ticker = (document.getElementById('sim-ticker')?.value || 'WEGE3').trim().toUpperCase();
+    const dtCompra = document.getElementById('sim-data-compra')?.value || '2020-03-23';
+    const dtVenda = document.getElementById('sim-data-venda')?.value || '2025-12-30';
+    const valor = document.getElementById('sim-valor')?.value || '10000';
+    const taxaB3 = document.getElementById('sim-taxa-b3')?.value || '0.03';
+    const corretagem = document.getElementById('sim-corretagem')?.value || '0';
+    const isencao20k = document.getElementById('sim-isencao-20k')?.checked ? 'true' : 'false';
+
+    const qs = new URLSearchParams({
+      ticker,
+      data_compra: dtCompra,
+      data_venda: dtVenda,
+      valor_investido: valor,
+      taxa_b3_pct: taxaB3,
+      corretagem_brl: corretagem,
+      isencao_20k: isencao20k,
+    });
+
+    try {
+      const res = await apiGet(`/api/dw/bi/simulador?${qs.toString()}`);
+      estado.simuladorCarregado = true;
+      renderSimulador(res.dados || {});
+    } catch (err) {
+      mostrarAlerta(`Erro na simulação: ${err.message}`);
+    }
+  }
+
+  // ------------------------------------------------------------------------
+  // 5. ORQUESTRADOR DA CENTRAL
   // ------------------------------------------------------------------------
   async function carregarCentral(scrollParaD5 = false) {
     mostrarAlerta('');
@@ -606,9 +868,21 @@
   }
 
   // ------------------------------------------------------------------------
-  // 5. EVENTOS GLOBAIS E CROSS-FILTERING INTERATIVO
+  // 6. EVENTOS GLOBAIS, CROSS-FILTERING E SIMULADOR
   // ------------------------------------------------------------------------
   function iniciarEventos() {
+    document.getElementById('tab-btn-central')?.addEventListener('click', () => ativarAba('central'));
+    document.getElementById('tab-btn-simulador')?.addEventListener('click', () => ativarAba('simulador'));
+
+    // Botão no Dashboard 5 que abre o Simulador já preenchido com o ativo atual
+    document.getElementById('btn-simular-ativo-d5')?.addEventListener('click', () => {
+      const inpSim = document.getElementById('sim-ticker');
+      if (inpSim) inpSim.value = estado.ticker || 'WEGE3';
+      estado.simuladorCarregado = false;
+      ativarAba('simulador');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
     const lerControles = () => {
       estado.ano = Number(document.getElementById('global-ano')?.value || 2025);
       estado.setor = document.getElementById('global-setor')?.value || '';
@@ -655,8 +929,43 @@
       carregarCentral();
     });
 
-    // Delegação global para cross-filtering (clicar em Ticker ou Setor)
+    // Formulário do Simulador
+    document.getElementById('form-simulador')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      rodarSimulador();
+    });
+
+    document.getElementById('btn-preset-5a')?.addEventListener('click', () => {
+      const c = document.getElementById('sim-data-compra');
+      const v = document.getElementById('sim-data-venda');
+      if (c) c.value = '2021-01-04';
+      if (v) v.value = '2025-12-30';
+      rodarSimulador();
+    });
+
+    document.getElementById('btn-preset-10a')?.addEventListener('click', () => {
+      const c = document.getElementById('sim-data-compra');
+      const v = document.getElementById('sim-data-venda');
+      if (c) c.value = '2016-01-04';
+      if (v) v.value = '2025-12-30';
+      rodarSimulador();
+    });
+
+    document.getElementById('sim-isencao-20k')?.addEventListener('change', () => rodarSimulador());
+
+    // Delegação global para cross-filtering e atalhos
     document.addEventListener('click', (ev) => {
+      const btnSimTk = ev.target.closest('[data-sim-ticker]');
+      if (btnSimTk) {
+        const tk = (btnSimTk.dataset.simTicker || '').toUpperCase();
+        const inp = document.getElementById('sim-ticker');
+        if (inp && tk) {
+          inp.value = tk;
+          rodarSimulador();
+        }
+        return;
+      }
+
       const btnTicker = ev.target.closest('[data-select-ticker], [data-ticker]');
       if (btnTicker) {
         const tk = (btnTicker.dataset.selectTicker || btnTicker.dataset.ticker || '').toUpperCase();
@@ -677,7 +986,7 @@
       }
     });
 
-    // Integração opcional Metabase Embed
+    // Integração Metabase Embed
     const inputMb = document.getElementById('metabase-url-input');
     const wrapMb = document.getElementById('metabase-frame-wrap');
     const iframeMb = document.getElementById('metabase-iframe');
@@ -707,4 +1016,7 @@
   iniciarEventos();
   carregarResumoDW();
   carregarCentral();
+  if (window.location.hash === '#simulador') {
+    ativarAba('simulador');
+  }
 })();

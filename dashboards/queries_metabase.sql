@@ -138,3 +138,57 @@ LEFT JOIN dw.vw_macro_mensal mac
 WHERE m.ticker = 'WEGE3'
   AND m.ano = 2025
 ORDER BY m.ano_mes ASC;
+
+
+-- ------------------------------------------------------------
+-- SIMULADOR HISTÓRICO DE INVESTIMENTO (B3 x IPCA x IR x TAXA B3)
+-- Compara aporte de R$ 10.000 entre duas datas (ex.: 2020-03-23 -> 2025-12-30)
+-- ------------------------------------------------------------
+WITH params AS (
+    SELECT DATE '2020-03-23' AS dt_ini, DATE '2025-12-30' AS dt_fim, 10000.00::numeric AS aporte
+),
+ipca_f AS (
+    SELECT EXP(SUM(LN(1 + COALESCE(ipca_mensal_pct, 0) / 100.0))) AS fator_ipca
+    FROM dw.vw_macro_mensal, params
+    WHERE data_mes BETWEEN DATE_TRUNC('month', params.dt_ini) AND DATE_TRUNC('month', params.dt_fim)
+),
+base_ativos AS (
+    SELECT
+        da.ticker,
+        de.nome_razao_social AS companhia,
+        FIRST_VALUE(fm.preco_fechamento) OVER (PARTITION BY fm.ativo_id ORDER BY dd.data_completa ASC)  AS px_ini,
+        FIRST_VALUE(fm.preco_fechamento) OVER (PARTITION BY fm.ativo_id ORDER BY dd.data_completa DESC) AS px_fim,
+        ROW_NUMBER() OVER (PARTITION BY fm.ativo_id ORDER BY dd.data_completa DESC) AS rn
+    FROM dw.fact_mercado fm
+    JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+    JOIN dw.dim_ativo da ON da.ativo_id = fm.ativo_id
+    JOIN dw.dim_empresa de ON de.empresa_id = fm.empresa_id
+    CROSS JOIN params
+    WHERE da.ticker IN ('WEGE3','PETR4','VALE3','ITUB4','BBAS3','PRIO3','SUZB3','ABEV3')
+      AND dd.data_completa BETWEEN params.dt_ini AND params.dt_fim
+      AND fm.preco_fechamento > 0
+)
+SELECT
+    b.ticker,
+    b.companhia,
+    ROUND(b.px_ini, 2) AS preco_compra,
+    ROUND(b.px_fim, 2) AS preco_venda,
+    ROUND((p.aporte * (1 - 0.0003) / b.px_ini) * b.px_fim, 2) AS bruto_final_brl,
+    ROUND(
+        ((p.aporte * (1 - 0.0003) / b.px_ini) * b.px_fim) * (1 - 0.0003)
+        - GREATEST(0, ((p.aporte * (1 - 0.0003) / b.px_ini) * b.px_fim) * (1 - 0.0003) - p.aporte) * 0.15,
+        2
+    ) AS liquido_pos_b3_ir_brl,
+    ROUND(p.aporte * i.fator_ipca, 2) AS capital_corrigido_ipca_brl,
+    ROUND(
+        (
+            ((p.aporte * (1 - 0.0003) / b.px_ini) * b.px_fim) * (1 - 0.0003)
+            - GREATEST(0, ((p.aporte * (1 - 0.0003) / b.px_ini) * b.px_fim) * (1 - 0.0003) - p.aporte) * 0.15
+        ) - (p.aporte * i.fator_ipca),
+        2
+    ) AS lucro_liquido_real_brl
+FROM base_ativos b
+CROSS JOIN params p
+CROSS JOIN ipca_f i
+WHERE b.rn = 1
+ORDER BY lucro_liquido_real_brl DESC;

@@ -59,6 +59,19 @@ def _param_int(query_params, chave, padrao=None):
         ) from exc
 
 
+def _param_float(query_params, chave, padrao=None):
+    valor = _param(query_params, chave, None)
+    if valor is None:
+        return padrao
+    try:
+        return float(valor.replace(",", "."))
+    except ValueError as exc:
+        raise ErroRequisicaoAPI(
+            f"O parâmetro '{chave}' deve ser um número decimal válido (recebido: '{valor}').",
+            status_code=400,
+        ) from exc
+
+
 def _exigir_campos(corpo, campos_obrigatorios):
     if not isinstance(corpo, dict):
         raise ErroRequisicaoAPI("O corpo da requisição deve ser um objeto JSON válido.", 400)
@@ -167,6 +180,9 @@ def gerar_especificacao_openapi():
             },
             "/api/dw/bi/central": {
                 "get": {"summary": "Central unificada de BI com os 5 dashboards cruzados (B3 x CVM x BCB), granularidade anual/mensal e raio-x por ticker"}
+            },
+            "/api/dw/bi/simulador": {
+                "get": {"summary": "Simulador histórico de investimento (2016-2026) por ticker e datas exatas com taxas B3, IR, IPCA, Selic, Dólar e fundamentos CVM"}
             },
             "/api/dw/dimensoes/setores": {"get": {"summary": "Lista a dimensão dw.dim_setor"}},
             "/api/dw/dimensoes/empresas": {"get": {"summary": "Lista a dimensão dw.dim_empresa"}},
@@ -651,6 +667,23 @@ def processar_requisicao_api(metodo, caminho_url, corpo_json=None):
 
             if len(sub_partes) == 3 and sub_partes[1] == "bi" and metodo == "GET":
                 painel = sub_partes[2]
+                if painel == "simulador":
+                    isencao_str = (_param(query, "isencao_20k", "false") or "false").lower()
+                    try:
+                        dados = dw_repository.simular_investimento_ativo(
+                            ticker=_param(query, "ticker", "WEGE3"),
+                            data_compra=_param(query, "data_compra", "2020-03-23"),
+                            data_venda=_param(query, "data_venda", "2025-12-30"),
+                            valor_investido=_param_float(query, "valor_investido", 10000.0),
+                            taxa_b3_pct=_param_float(query, "taxa_b3_pct", 0.03),
+                            corretagem_brl=_param_float(query, "corretagem_brl", 0.0),
+                            aplicar_isencao_ir_20k=isencao_str in ("1", "true", "sim", "yes"),
+                        )
+                    except ValueError as exc:
+                        raise ErroRequisicaoAPI(str(exc), status_code=400) from exc
+                    except LookupError as exc:
+                        raise ErroRequisicaoAPI(str(exc), status_code=404) from exc
+                    return 200, {"camada": "dw.simulador_investimento", "dados": dados}
                 if painel == "central":
                     dados = dw_repository.obter_bi_central(
                         granularidade=_param(query, "granularidade", "mensal"),

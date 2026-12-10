@@ -1,3 +1,6 @@
+import calendar
+from datetime import date
+import math
 from pathlib import Path
 
 from database.conexao import conectar
@@ -2060,6 +2063,465 @@ def obter_bi_central(
                     "top_eficiencia": top_eficiencia,
                 },
                 "d5_raio_x_ativo": raio_x,
+            }
+    finally:
+        conexao.close()
+
+
+def _aliquota_ir_renda_fixa(dias_corridos):
+    """Tabela regressiva oficial de IR de Renda Fixa no Brasil."""
+    if dias_corridos <= 180:
+        return 0.225
+    if dias_corridos <= 360:
+        return 0.20
+    if dias_corridos <= 720:
+        return 0.175
+    return 0.15
+
+
+def simular_investimento_ativo(
+    ticker="WEGE3",
+    data_compra="2020-03-23",
+    data_venda="2025-12-30",
+    valor_investido=10000.0,
+    taxa_b3_pct=0.03,
+    corretagem_brl=0.0,
+    aplicar_isencao_ir_20k=False,
+):
+    """Simula um investimento histórico em qualquer ação brasileira da B3 entre duas datas
+    (2016-2026), cruzando B3 (cotações diárias + dividendos) x BCB (Selic composta, IPCA
+    acumulado e Dólar PTAX) x CVM (fundamentos DFP no período) e calculando o lucro líquido
+    nominal e real do investidor após todas as taxas e impostos."""
+    garantir_views_bi()
+
+    tk_busca = (ticker or "WEGE3").strip().upper()
+    try:
+        dt_compra_req = date.fromisoformat(str(data_compra).strip()[:10])
+        dt_venda_req = date.fromisoformat(str(data_venda).strip()[:10])
+    except ValueError as exc:
+        raise ValueError("Datas inválidas. Utilize o formato AAAA-MM-DD.") from exc
+
+    if dt_compra_req >= dt_venda_req:
+        raise ValueError("A data de compra deve ser anterior à data de venda.")
+
+    capital = float(valor_investido or 10000.0)
+    if capital <= 0:
+        raise ValueError("O valor investido deve ser maior que zero.")
+
+    taxa_b3 = max(0.0, float(taxa_b3_pct if taxa_b3_pct is not None else 0.03)) / 100.0
+    corretagem = max(0.0, float(corretagem_brl or 0.0))
+
+    conexao = conectar()
+    try:
+        with conexao.cursor() as cursor:
+            # 1. Resolve ativo e intervalo disponível no DW
+            cursor.execute("""
+                SELECT
+                    da.ativo_id,
+                    da.ticker,
+                    da.empresa_id,
+                    de.nome_razao_social,
+                    de.cnpj,
+                    COALESCE(ds.setor, 'Não Classificado') AS setor,
+                    MIN(dd.data_completa)                  AS primeira_data,
+                    MAX(dd.data_completa)                  AS ultima_data
+                FROM dw.dim_ativo da
+                JOIN dw.dim_empresa de ON de.empresa_id = da.empresa_id
+                LEFT JOIN dw.dim_setor ds ON ds.setor_id = de.setor_id
+                JOIN dw.fact_mercado fm ON fm.ativo_id = da.ativo_id
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE UPPER(da.ticker) = UPPER(%s)
+                GROUP BY da.ativo_id, da.ticker, da.empresa_id, de.nome_razao_social, de.cnpj, ds.setor
+                LIMIT 1
+            """, (tk_busca,))
+            info_atv = cursor.fetchone()
+            if not info_atv:
+                raise LookupError(f"Ativo '{tk_busca}' não encontrado no Data Warehouse.")
+
+            ativo_id, tk_ok, empresa_id, emp_nome, emp_cnpj, emp_setor, dt_min_atv, dt_max_atv = info_atv
+
+            # Lista completa de ativos para autocomplete no frontend
+            cursor.execute("""
+                SELECT
+                    da.ticker,
+                    de.nome_razao_social,
+                    COALESCE(ds.setor, 'Não Classificado') AS setor
+                FROM dw.dim_ativo da
+                JOIN dw.dim_empresa de ON de.empresa_id = da.empresa_id
+                LEFT JOIN dw.dim_setor ds ON ds.setor_id = de.setor_id
+                ORDER BY da.ticker ASC
+            """)
+            catalogo_ativos = [
+                {"ticker": r[0], "empresa": r[1], "setor": r[2]}
+                for r in cursor.fetchall()
+            ]
+
+            # 2. Cotações diárias B3 no intervalo
+            cursor.execute("""
+                SELECT
+                    dd.data_completa,
+                    fm.preco_abertura,
+                    fm.preco_maximo,
+                    fm.preco_minimo,
+                    fm.preco_fechamento,
+                    fm.preco_medio,
+                    fm.volume_financeiro
+                FROM dw.fact_mercado fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE fm.ativo_id = %s
+                  AND dd.data_completa BETWEEN %s AND %s
+                  AND fm.preco_fechamento > 0
+                ORDER BY dd.data_completa ASC
+            """, (ativo_id, dt_compra_req, dt_venda_req))
+            cotacoes = cursor.fetchall()
+
+            if len(cotacoes) < 2:
+                raise LookupError(
+                    f"O ativo {tk_ok} possui menos de 2 pregões entre {dt_compra_req} e {dt_venda_req}. "
+                    f"Período disponível no DW para {tk_ok}: {dt_min_atv} até {dt_max_atv}."
+                )
+
+            dt_compra_ef = cotacoes[0][0]
+            dt_venda_ef = cotacoes[-1][0]
+            preco_compra = float(cotacoes[0][4])
+            preco_venda = float(cotacoes[-1][4])
+            dias_corridos = max(1, (dt_venda_ef - dt_compra_ef).days)
+            pregoes_periodo = len(cotacoes)
+
+            # 3. Custos operacionais (B3 + corretagem) e compra das ações
+            taxa_b3_compra = capital * taxa_b3
+            capital_efetivo_compra = max(0.01, capital - taxa_b3_compra - corretagem)
+            qtd_acoes = capital_efetivo_compra / preco_compra
+            valor_bruto_final = qtd_acoes * preco_venda
+            taxa_b3_venda = valor_bruto_final * taxa_b3
+
+            # Proventos (se registrados em dw.fact_dividendos)
+            proventos_totais = 0.0
+            if _tabela_dw_existe(cursor, "fact_dividendos"):
+                cursor.execute("""
+                    SELECT COALESCE(SUM(fd.valor_por_acao), 0)
+                    FROM dw.fact_dividendos fd
+                    LEFT JOIN dw.dim_data dd_c ON dd_c.data_id = fd.data_com_id
+                    LEFT JOIN dw.dim_data dd_p ON dd_p.data_id = fd.data_pagamento_id
+                    WHERE fd.ativo_id = %s
+                      AND COALESCE(dd_c.data_completa, dd_p.data_completa) BETWEEN %s AND %s
+                """, (ativo_id, dt_compra_ef, dt_venda_ef))
+                prov_por_acao = float(cursor.fetchone()[0] or 0)
+                proventos_totais = prov_por_acao * qtd_acoes
+
+            # Cálculo de IR (15% swing trade sobre ganho de capital líquido de taxas)
+            lucro_antes_ir = valor_bruto_final - capital - taxa_b3_venda - corretagem
+            isento_ir = bool(aplicar_isencao_ir_20k) and valor_bruto_final <= 20000.0
+            aliquota_ir_acoes = 0.0 if isento_ir else 0.15
+            ir_acoes_brl = max(0.0, lucro_antes_ir) * aliquota_ir_acoes
+
+            total_taxas_b3 = taxa_b3_compra + taxa_b3_venda
+            total_corretagem = corretagem * 2.0
+            total_custos_impostos = total_taxas_b3 + total_corretagem + ir_acoes_brl
+
+            valor_liquido_final = valor_bruto_final + proventos_totais - taxa_b3_venda - corretagem - ir_acoes_brl
+            lucro_bruto_brl = valor_bruto_final + proventos_totais - capital
+            retorno_bruto_pct = ((valor_bruto_final + proventos_totais) / capital - 1.0) * 100.0
+            lucro_liquido_nominal_brl = valor_liquido_final - capital
+            retorno_liquido_nominal_pct = (valor_liquido_final / capital - 1.0) * 100.0
+
+            # 4. Cruzamento BCB: Selic diária, IPCA mensal e Dólar PTAX
+            # 4A. Selic (último valor conhecido <= dt_compra_ef + série diária)
+            cursor.execute("""
+                SELECT fm.selic_meta
+                FROM dw.fact_macro fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE dd.data_completa <= %s AND fm.selic_meta IS NOT NULL
+                ORDER BY dd.data_completa DESC
+                LIMIT 1
+            """, (dt_compra_ef,))
+            r_selic_ini = cursor.fetchone()
+            selic_corrente = float(r_selic_ini[0]) if r_selic_ini else 10.5
+
+            cursor.execute("""
+                SELECT dd.data_completa, fm.selic_meta, fm.taxa_cambio_dolar
+                FROM dw.fact_macro fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE dd.data_completa BETWEEN %s AND %s
+                ORDER BY dd.data_completa ASC
+            """, (dt_compra_ef, dt_venda_ef))
+            macro_por_data = {}
+            for dt_m, sel_m, dol_m in cursor.fetchall():
+                macro_por_data[dt_m] = (
+                    float(sel_m) if sel_m is not None else None,
+                    float(dol_m) if dol_m is not None else None,
+                )
+
+            # 4B. IPCA mensal no intervalo
+            cursor.execute("""
+                SELECT ano, mes, ipca_mensal_pct
+                FROM dw.vw_macro_mensal
+                WHERE (ano > %s OR (ano = %s AND mes >= %s))
+                  AND (ano < %s OR (ano = %s AND mes <= %s))
+                ORDER BY ano ASC, mes ASC
+            """, (
+                dt_compra_ef.year, dt_compra_ef.year, dt_compra_ef.month,
+                dt_venda_ef.year, dt_venda_ef.year, dt_venda_ef.month,
+            ))
+            ipca_mapa = {
+                (int(r[0]), int(r[1])): float(r[2])
+                for r in cursor.fetchall()
+                if r[2] is not None
+            }
+
+            def _fator_ipca_ate(dt_alvo):
+                if dt_alvo <= dt_compra_ef:
+                    return 1.0
+                fator = 1.0
+                y, m = dt_compra_ef.year, dt_compra_ef.month
+                while (y < dt_alvo.year) or (y == dt_alvo.year and m <= dt_alvo.month):
+                    taxa_m = ipca_mapa.get((y, m), 0.0) / 100.0
+                    dias_mes = calendar.monthrange(y, m)[1]
+                    ini_d = dt_compra_ef.day if (y == dt_compra_ef.year and m == dt_compra_ef.month) else 1
+                    fim_d = dt_alvo.day if (y == dt_alvo.year and m == dt_alvo.month) else dias_mes
+                    fracao = max(0.0, min(1.0, (fim_d - ini_d + 1) / dias_mes))
+                    if taxa_m != 0.0 and fracao > 0.0:
+                        fator *= (1.0 + taxa_m) ** fracao
+                    m += 1
+                    if m > 12:
+                        m = 1
+                        y += 1
+                return fator
+
+            # 4C. Dólar PTAX na compra e na venda
+            cursor.execute("""
+                SELECT fm.taxa_cambio_dolar
+                FROM dw.fact_macro fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE dd.data_completa <= %s AND fm.taxa_cambio_dolar IS NOT NULL
+                ORDER BY dd.data_completa DESC
+                LIMIT 1
+            """, (dt_compra_ef,))
+            r_dol_ini = cursor.fetchone()
+            cursor.execute("""
+                SELECT fm.taxa_cambio_dolar
+                FROM dw.fact_macro fm
+                JOIN dw.dim_data dd ON dd.data_id = fm.data_id
+                WHERE dd.data_completa <= %s AND fm.taxa_cambio_dolar IS NOT NULL
+                ORDER BY dd.data_completa DESC
+                LIMIT 1
+            """, (dt_venda_ef,))
+            r_dol_fim = cursor.fetchone()
+            dolar_compra = float(r_dol_ini[0]) if r_dol_ini else None
+            dolar_venda = float(r_dol_fim[0]) if r_dol_fim else None
+
+            # 5. Construção da curva diária (Patrimônio B3 x Selic x IPCA) + risco (Drawdown e Volatilidade)
+            fator_selic = 1.0
+            pico_patrimonio = capital
+            data_pico = dt_compra_ef
+            vale_patrimonio = capital
+            data_vale = dt_compra_ef
+            max_drawdown = 0.0
+            retornos_diarios = []
+            preco_anterior = None
+            pontos_completos = []
+
+            for idx, row in enumerate(cotacoes):
+                dt_c = row[0]
+                px = float(row[4])
+                if dt_c in macro_por_data and macro_por_data[dt_c][0] is not None:
+                    selic_corrente = macro_por_data[dt_c][0]
+
+                if idx > 0:
+                    fator_selic *= (1.0 + selic_corrente / 100.0) ** (1.0 / 252.0)
+                    if preco_anterior and preco_anterior > 0:
+                        retornos_diarios.append((px / preco_anterior) - 1.0)
+                preco_anterior = px
+
+                patr_b3 = qtd_acoes * px
+                if patr_b3 > pico_patrimonio:
+                    pico_patrimonio = patr_b3
+                    data_pico = dt_c
+                if patr_b3 < vale_patrimonio:
+                    vale_patrimonio = patr_b3
+                    data_vale = dt_c
+                dd_atual = (patr_b3 / pico_patrimonio - 1.0) * 100.0
+                if dd_atual < max_drawdown:
+                    max_drawdown = dd_atual
+
+                pontos_completos.append((dt_c, px, patr_b3, capital * fator_selic))
+
+            # Volatilidade anualizada
+            vol_anual_pct = None
+            if len(retornos_diarios) >= 2:
+                media_r = sum(retornos_diarios) / len(retornos_diarios)
+                var_r = sum((r - media_r) ** 2 for r in retornos_diarios) / (len(retornos_diarios) - 1)
+                vol_anual_pct = round(math.sqrt(var_r) * math.sqrt(252.0) * 100.0, 2)
+
+            # Downsample para ~90 pontos mantendo início e fim exatos
+            total_pts = len(pontos_completos)
+            if total_pts <= 96:
+                indices = list(range(total_pts))
+            else:
+                passo = (total_pts - 1) / 90.0
+                indices = sorted(set([0, total_pts - 1] + [int(round(i * passo)) for i in range(91)]))
+
+            serie_evolucao = []
+            for idx in indices:
+                dt_c, px, patr_b3, patr_selic = pontos_completos[idx]
+                f_ipca = _fator_ipca_ate(dt_c)
+                label_dt = (
+                    f"{dt_c.day:02d}/{dt_c.month:02d}/{str(dt_c.year)[-2:]}"
+                    if dias_corridos <= 400
+                    else f"{_NOMES_MES_CURTO.get(dt_c.month, str(dt_c.month))}/{str(dt_c.year)[-2:]}"
+                )
+                serie_evolucao.append({
+                    "data": dt_c.isoformat(),
+                    "label": label_dt,
+                    "preco": round(px, 2),
+                    "patrimonio_b3": round(patr_b3, 2),
+                    "patrimonio_selic": round(patr_selic, 2),
+                    "capital_ipca": round(capital * f_ipca, 2),
+                })
+
+            # Consolidado final Selic, IPCA e Dólar
+            fator_ipca_final = _fator_ipca_ate(dt_venda_ef)
+            ipca_acumulado_pct = (fator_ipca_final - 1.0) * 100.0
+            capital_corrigido_ipca = capital * fator_ipca_final
+            perda_inflacionaria_brl = capital_corrigido_ipca - capital
+            valor_liquido_real_data_compra = valor_liquido_final / fator_ipca_final
+            lucro_liquido_real_brl = valor_liquido_final - capital_corrigido_ipca
+            retorno_real_pct = ((valor_liquido_final / capital) / fator_ipca_final - 1.0) * 100.0
+
+            selic_bruto_final = capital * fator_selic
+            selic_acumulada_pct = (fator_selic - 1.0) * 100.0
+            aliq_ir_rf = _aliquota_ir_renda_fixa(dias_corridos)
+            ir_selic_brl = max(0.0, selic_bruto_final - capital) * aliq_ir_rf
+            selic_liquido_final = selic_bruto_final - ir_selic_brl
+            selic_liquido_pct = (selic_liquido_final / capital - 1.0) * 100.0
+            alpha_vs_selic_brl = valor_liquido_final - selic_liquido_final
+            alpha_vs_selic_pp = retorno_liquido_nominal_pct - selic_liquido_pct
+
+            # CAGR (taxa anualizada composta)
+            anos_frac = dias_corridos / 365.25
+            cagr_liquido_pct = (
+                ((valor_liquido_final / capital) ** (1.0 / anos_frac) - 1.0) * 100.0
+                if anos_frac >= 0.25 and valor_liquido_final > 0
+                else None
+            )
+
+            # Dólar
+            capital_ini_usd = (capital / dolar_compra) if (dolar_compra and dolar_compra > 0) else None
+            patr_liq_usd = (valor_liquido_final / dolar_venda) if (dolar_venda and dolar_venda > 0) else None
+            var_dolar_pct = (
+                ((dolar_venda / dolar_compra) - 1.0) * 100.0
+                if (dolar_compra and dolar_venda and dolar_compra > 0)
+                else None
+            )
+            retorno_usd_pct = (
+                ((patr_liq_usd / capital_ini_usd) - 1.0) * 100.0
+                if (capital_ini_usd and patr_liq_usd and capital_ini_usd > 0)
+                else None
+            )
+
+            # 6. Fundamentos CVM da empresa durante o período investido
+            cursor.execute("""
+                SELECT
+                    ano, receita_liquida, ebit, ebitda, lucro_liquido,
+                    divida_liquida, patrimonio_liquido,
+                    roe_pct, roic_pct, margem_ebit_pct, margem_liquida_pct, divida_liq_ebitda
+                FROM dw.vw_fundamentos_kpis
+                WHERE empresa_id = %s
+                  AND ano BETWEEN %s AND %s
+                ORDER BY ano ASC
+            """, (empresa_id, dt_compra_ef.year, dt_venda_ef.year))
+            fundamentos_periodo = [
+                {
+                    "ano": r[0],
+                    "receita_liquida": r[1],
+                    "ebit": r[2],
+                    "ebitda": r[3],
+                    "lucro_liquido": r[4],
+                    "divida_liquida": r[5],
+                    "patrimonio_liquido": r[6],
+                    "roe_pct": r[7],
+                    "roic_pct": r[8],
+                    "margem_ebit_pct": r[9],
+                    "margem_liquida_pct": r[10],
+                    "divida_liq_ebitda": r[11],
+                }
+                for r in cursor.fetchall()
+            ]
+
+            return {
+                "ativo": {
+                    "ticker": tk_ok,
+                    "empresa": emp_nome,
+                    "cnpj": emp_cnpj,
+                    "setor": emp_setor,
+                    "primeira_data_dw": dt_min_atv.isoformat(),
+                    "ultima_data_dw": dt_max_atv.isoformat(),
+                },
+                "parametros": {
+                    "data_compra_solicitada": dt_compra_req.isoformat(),
+                    "data_venda_solicitada": dt_venda_req.isoformat(),
+                    "data_compra_efetiva": dt_compra_ef.isoformat(),
+                    "data_venda_efetiva": dt_venda_ef.isoformat(),
+                    "dias_corridos": dias_corridos,
+                    "pregoes": pregoes_periodo,
+                    "valor_investido": round(capital, 2),
+                    "taxa_b3_pct": round(taxa_b3 * 100.0, 4),
+                    "corretagem_brl": round(corretagem, 2),
+                    "aliquota_ir_acoes_pct": round(aliquota_ir_acoes * 100.0, 2),
+                    "isento_ir_20k_aplicado": isento_ir,
+                    "aliquota_ir_selic_pct": round(aliq_ir_rf * 100.0, 2),
+                },
+                "resultado": {
+                    "preco_compra": round(preco_compra, 2),
+                    "preco_venda": round(preco_venda, 2),
+                    "qtd_acoes": round(qtd_acoes, 4),
+                    "valor_bruto_final": round(valor_bruto_final, 2),
+                    "proventos_periodo": round(proventos_totais, 2),
+                    "taxa_b3_compra_brl": round(taxa_b3_compra, 2),
+                    "taxa_b3_venda_brl": round(taxa_b3_venda, 2),
+                    "total_taxas_b3_brl": round(total_taxas_b3, 2),
+                    "total_corretagem_brl": round(total_corretagem, 2),
+                    "ir_acoes_brl": round(ir_acoes_brl, 2),
+                    "total_custos_impostos_brl": round(total_custos_impostos, 2),
+                    "valor_liquido_final": round(valor_liquido_final, 2),
+                    "lucro_bruto_brl": round(lucro_bruto_brl, 2),
+                    "retorno_bruto_pct": round(retorno_bruto_pct, 2),
+                    "lucro_liquido_nominal_brl": round(lucro_liquido_nominal_brl, 2),
+                    "retorno_liquido_nominal_pct": round(retorno_liquido_nominal_pct, 2),
+                    "cagr_liquido_pct": round(cagr_liquido_pct, 2) if cagr_liquido_pct is not None else None,
+                },
+                "correcao_macro": {
+                    "ipca_acumulado_pct": round(ipca_acumulado_pct, 2),
+                    "capital_corrigido_ipca_brl": round(capital_corrigido_ipca, 2),
+                    "perda_inflacionaria_brl": round(perda_inflacionaria_brl, 2),
+                    "valor_liquido_real_data_compra_brl": round(valor_liquido_real_data_compra, 2),
+                    "lucro_liquido_real_brl": round(lucro_liquido_real_brl, 2),
+                    "retorno_real_pct": round(retorno_real_pct, 2),
+                    "selic_acumulada_bruta_pct": round(selic_acumulada_pct, 2),
+                    "selic_bruto_final_brl": round(selic_bruto_final, 2),
+                    "ir_selic_brl": round(ir_selic_brl, 2),
+                    "selic_liquido_final_brl": round(selic_liquido_final, 2),
+                    "selic_liquido_pct": round(selic_liquido_pct, 2),
+                    "alpha_vs_selic_brl": round(alpha_vs_selic_brl, 2),
+                    "alpha_vs_selic_pp": round(alpha_vs_selic_pp, 2),
+                    "dolar_compra": round(dolar_compra, 4) if dolar_compra is not None else None,
+                    "dolar_venda": round(dolar_venda, 4) if dolar_venda is not None else None,
+                    "variacao_dolar_pct": round(var_dolar_pct, 2) if var_dolar_pct is not None else None,
+                    "capital_inicial_usd": round(capital_ini_usd, 2) if capital_ini_usd is not None else None,
+                    "patrimonio_liquido_usd": round(patr_liq_usd, 2) if patr_liq_usd is not None else None,
+                    "retorno_liquido_usd_pct": round(retorno_usd_pct, 2) if retorno_usd_pct is not None else None,
+                },
+                "risco": {
+                    "drawdown_max_pct": round(max_drawdown, 2),
+                    "volatilidade_anual_pct": vol_anual_pct,
+                    "patrimonio_pico_brl": round(pico_patrimonio, 2),
+                    "data_pico": data_pico.isoformat(),
+                    "patrimonio_vale_brl": round(vale_patrimonio, 2),
+                    "data_vale": data_vale.isoformat(),
+                },
+                "serie_evolucao": serie_evolucao,
+                "fundamentos_periodo": fundamentos_periodo,
+                "catalogo_ativos": catalogo_ativos,
             }
     finally:
         conexao.close()
