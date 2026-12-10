@@ -375,6 +375,7 @@ html {
 }
 
 .dash-gran-pill {
+  appearance: none;
   padding: 6px 12px;
   background: var(--bg);
   border: 1px solid var(--text);
@@ -382,6 +383,47 @@ html {
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
+}
+
+button.dash-gran-pill {
+  cursor: pointer;
+}
+
+button.dash-gran-pill:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.dash-panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dash-inline-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--text);
+  padding: 0 8px 0 10px;
+  height: 34px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dash-inline-year select {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  height: 30px;
+  cursor: pointer;
 }
 
 /* Charts & Boxes (Superfície Cream #FFFAE8 sobre Cantaloupe para nitidez máxima) */

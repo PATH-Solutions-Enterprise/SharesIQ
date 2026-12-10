@@ -199,10 +199,14 @@
     const dlTickers = document.getElementById('lista-tickers');
 
     if (!estado.filtrosPopulados) {
-      if (selAno && Array.isArray(disp.anos) && disp.anos.length) {
-        selAno.innerHTML = disp.anos
+      if (Array.isArray(disp.anos) && disp.anos.length) {
+        const optsAno = disp.anos
           .map((a) => `<option value="${a}" ${Number(a) === Number(estado.ano) ? 'selected' : ''}>${a}</option>`)
           .join('');
+        if (selAno) selAno.innerHTML = optsAno;
+        document.querySelectorAll('.sync-ano-select').forEach((el) => {
+          el.innerHTML = optsAno;
+        });
       }
       if (selSetor && Array.isArray(disp.setores)) {
         selSetor.innerHTML = '<option value="">Todos os setores</option>' + disp.setores
@@ -219,6 +223,9 @@
     }
 
     if (selAno) selAno.value = String(estado.ano);
+    document.querySelectorAll('.sync-ano-select').forEach((el) => {
+      el.value = String(estado.ano);
+    });
     if (selSetor) selSetor.value = estado.setor;
     const inpTk = document.getElementById('global-ticker');
     if (inpTk) inpTk.value = estado.ticker;
@@ -530,6 +537,7 @@
   function renderDashboard5(d5, gran, ano) {
     const p = d5.perfil;
     const granLabel = gran === 'anual' ? 'Ano a Ano (2016–2026)' : `Mês a Mês (${ano})`;
+    setText('d5-gran-pill', gran === 'anual' ? 'Anual (16–26)' : `Mensal (${ano})`);
 
     document.querySelectorAll('#d5-quick-tickers .dash-chip').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.ticker === (p ? p.ticker : estado.ticker));
@@ -905,6 +913,28 @@
     ['global-ano', 'global-setor'].forEach((id) => {
       document.getElementById(id)?.addEventListener('change', () => {
         lerControles();
+        carregarCentral();
+      });
+    });
+
+    // Sincronização dos filtros de Ano locais (Dashboards 02, 03 e 05) com a barra global
+    document.querySelectorAll('.sync-ano-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const novoAno = Number(sel.value || 2025);
+        estado.ano = novoAno;
+        const gAno = document.getElementById('global-ano');
+        if (gAno) gAno.value = String(novoAno);
+        document.querySelectorAll('.sync-ano-select').forEach((s) => {
+          s.value = String(novoAno);
+        });
+        carregarCentral();
+      });
+    });
+
+    // Botão rápido de alternar granularidade (Mensal <-> Anual 2016-2026) nos Dashboards 02 e 05
+    document.querySelectorAll('[data-toggle-gran]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        estado.granularidade = estado.granularidade === 'mensal' ? 'anual' : 'mensal';
         carregarCentral();
       });
     });

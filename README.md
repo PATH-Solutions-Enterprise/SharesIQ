@@ -56,6 +56,31 @@ A solução unifica três fontes de dados públicas e oficiais:
 
 ---
 
+## 3.1 Volumetria do Data Warehouse (PostgreSQL — Schema `dw`)
+
+Contagem oficial de registros carregados no Esquema Estrela (`schema dw`) após execução completa do pipeline ETL (`2016–2026`):
+
+| Camada | Tabela | Tipo | Registros | Descrição |
+| :--- | :--- | :--- | ---: | :--- |
+| Dimensão | `dw.dim_data` | `DIM` | **3.969** | Calendário dimensional diário (`2016-01-01` a `2026-11-12`) |
+| Dimensão | `dw.dim_empresa` | `DIM` | **2.601** | Cadastro institucional de companhias abertas (CVM / B3) |
+| Dimensão | `dw.dim_ativo` | `DIM` | **682** | Ações ON/PN e Units brasileiras negociadas na B3 (sem BDRs) |
+| Dimensão | `dw.dim_setor` | `DIM` | **72** | Hierarquia setorial (`setor`, `subsetor`, `segmento`) |
+| Fato | `dw.fact_mercado` | `FATO` | **860.764** | Cotações diárias OHLC, preço médio, volume, negócios e títulos (B3) |
+| Fato | `dw.fact_fundamentos` | `FATO` | **6.915** | Demonstrações contábeis anuais DFP — DRE, Balanço e DFC (CVM) |
+| Fato | `dw.fact_macro` | `FATO` | **3.969** | Séries macroeconômicas oficiais do Banco Central (API SGS) |
+| Fato | `dw.fact_dividendos` | `FATO` | **0** | Estrutura dimensional preparada para eventos de proventos |
+| **Total DW** | **4 Dimensões + 4 Fatos** | **Star Schema** | **878.972** | **Total consolidado nas tabelas base do `schema dw`** |
+
+**Camada Analítica de BI (Materialized Views indexadas sobre `dw.fact_mercado`):**
+
+| Objeto | Tipo | Registros | Finalidade |
+| :--- | :--- | ---: | :--- |
+| `dw.mv_mercado_anual` | Materialized View | **4.846** | Agregação anual por ativo (`2016–2026`) |
+| `dw.mv_mercado_mensal` | Materialized View | **49.979** | Agregação mês a mês por ativo (`Jan–Dez`, `2016–2026`) |
+
+---
+
 ## 4. Estrutura do Repositório
 
 ```text
